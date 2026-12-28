@@ -1,13 +1,20 @@
+import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
-import vercel from './vercel.json' with { type: 'json' }
 
 const DEV_PORT = 5173
 const PREVIEW_PORT = 4173
 
 const allowedRoute =
   /^\/gateway-api\/payments(\/payments_[A-Za-z0-9]{1,64}\/(approve|decline|cancel|expire))?$/
+
+const readDeployHeaders = () =>
+  Object.fromEntries(
+    [...readFileSync('public/_headers', 'utf8').matchAll(/^ {2}([\w-]+): (.+?)\r?$/gm)].map(
+      ([, name, value]) => [name, value],
+    ),
+  )
 
 const createGatewayProxy = (token: string, port: number): Record<string, ProxyOptions> => ({
   '/gateway-api': {
@@ -48,9 +55,7 @@ export default defineConfig(({ command, mode }) => {
       port: PREVIEW_PORT,
       strictPort: true,
       proxy: proxyFor(PREVIEW_PORT),
-      headers: Object.fromEntries(
-        vercel.headers.flatMap((rule) => rule.headers.map(({ key, value }) => [key, value])),
-      ),
+      headers: readDeployHeaders(),
     },
   }
 })
