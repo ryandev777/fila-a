@@ -6,6 +6,8 @@ import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 const DEV_PORT = 5173
 const PREVIEW_PORT = 4173
 
+const MAX_REQUEST_BYTES = 4096
+
 const allowedRoute =
   /^\/gateway-api\/payments(\/payments_[A-Za-z0-9]{1,64}\/(approve|decline|cancel|expire))?$/
 
@@ -24,7 +26,10 @@ const createGatewayProxy = (token: string, port: number): Record<string, ProxyOp
     rewrite: (path) => path.replace(/^\/gateway-api/, '/gateway/api/v1'),
     bypass: ({ method, url = '', headers }) => {
       const isAllowed =
-        method === 'POST' && allowedRoute.test(url) && headers.origin === `http://localhost:${port}`
+        method === 'POST' &&
+        allowedRoute.test(url) &&
+        headers.origin === `http://localhost:${port}` &&
+        Number(headers['content-length']) <= MAX_REQUEST_BYTES
       return isAllowed ? undefined : false
     },
   },

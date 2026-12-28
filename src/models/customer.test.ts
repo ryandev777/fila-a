@@ -12,6 +12,10 @@ describe('dados de quem compra', () => {
     })
   })
 
+  it.each(['João D’Ávila-Souza Jr.', "Ana d'Oro", 'Zoë Nuñez', '李 小龙'])('aceita o nome %s', (name) => {
+    expect(customerSchema.parse({ ...valid, name }).name).toBe(name)
+  })
+
   it.each(['+55 11 91234-5678', '11912345678', '(11)91234 5678'])('aceita o celular %s', (phone) => {
     expect(customerSchema.parse({ ...valid, phone }).phone).toBe('11912345678')
   })
@@ -20,7 +24,11 @@ describe('dados de quem compra', () => {
     ['name', ' '],
     ['name', 'R'],
     ['name', 'x'.repeat(81)],
+    ['name', '<img src=x>'],
+    ['name', 'Rita\nPrado'],
+    ['name', 'Rita 🎻'],
     ['email', ''],
+    ['email', `${'r'.repeat(243)}@exemplo.com`],
     ['email', 'rita@'],
     ['phone', ''],
     ['phone', '(11) 3123-4567'],

@@ -2,6 +2,10 @@ import { z } from './zod'
 
 const mobileNumber = /^(1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])9\d{8}$/
 
+const nameCharacters = /^[\p{L}\p{M}'’. -]+$/u
+
+export const customerLimits = { name: 80, email: 254, phone: 20 }
+
 const onlyDigits = (value: string) => value.replace(/\D/g, '')
 
 const normalizePhone = (value: string) => {
@@ -30,8 +34,17 @@ export const maskPhone = (value: string, caret: number) => {
 }
 
 export const customerSchema = z.object({
-  name: z.string().trim().min(2, 'Escreva seu nome.').max(80, 'Use até 80 letras no nome.'),
-  email: z.string().trim().pipe(z.email('Use o e-mail completo: nome@site.com.')),
+  name: z
+    .string()
+    .trim()
+    .min(2, { error: 'Escreva seu nome.', abort: true })
+    .max(customerLimits.name, `Use até ${customerLimits.name} letras no nome.`)
+    .regex(nameCharacters, 'Use só letras no nome.'),
+  email: z
+    .string()
+    .trim()
+    .max(customerLimits.email, `Use um e-mail de até ${customerLimits.email} caracteres.`)
+    .pipe(z.email('Use o e-mail completo: nome@site.com.')),
   phone: z
     .string()
     .transform(normalizePhone)
