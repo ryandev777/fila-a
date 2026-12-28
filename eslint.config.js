@@ -10,7 +10,7 @@ const restrictImports = (patterns) => ({
 })
 
 export default defineConfig(
-  globalIgnores(['dist']),
+  globalIgnores(['dist', '.e2e']),
   js.configs.recommended,
   tseslint.configs.strict,
   reactHooks.configs.flat.recommended,
