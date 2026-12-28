@@ -40,6 +40,8 @@ const musicians: { x: number; instrument: ReactNode }[] = [
 const CURTAIN_ABOVE = 1000
 const curtainFolds = Array.from({ length: 11 }, (_, index) => index * 28 - 28)
 
+const frontFolds = Array.from({ length: 12 }, (_, index) => index * 22 + 8)
+
 const rowsAhead = [
   { depth: 3, seatWidth: 25, top: 102, color: 'fill-room-farthest' },
   { depth: 2, seatWidth: 36, top: 112, color: 'fill-room-far' },
@@ -50,59 +52,88 @@ const seatColumns = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]
 
 type StageViewProps = {
   seat: Pick<Seat, 'distanceInMeters' | 'offsetFromCenter'>
-  isPlaying?: boolean
+  isPlaying?: boolean | undefined
+  curtain?: number | undefined
 }
 
 export const StageView = ({
   seat: { distanceInMeters: distance, offsetFromCenter: offset },
   isPlaying = false,
-}: StageViewProps) => (
-  <svg className="size-full" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect className="fill-curtain" y={-CURTAIN_ABOVE} width="240" height={150 + CURTAIN_ABOVE} />
-    <g className={`fill-velvet-deep ${camera}`} style={{ transform: `translateX(${offset * -3}px)` }}>
-      {curtainFolds.map((x) => (
-        <rect key={x} x={x} y={-CURTAIN_ABOVE} width="11" height={150 + CURTAIN_ABOVE} />
-      ))}
-    </g>
-    <g
-      className={camera}
-      style={{
-        transform: `translate(${120 - offset * (17 - distance)}px, 70px) skewY(${offset * 1.5}deg) scale(${1.6 - distance * 0.1})`,
-      }}
-    >
-      <path className="fill-light" d="M-300 24H300V40H-300Z" />
-      <path className="fill-night" d="M-300 40H300V140H-300Z" />
-      {musicians.map(({ x, instrument }) => (
-        <g key={x} transform={`translate(${x} 0)`}>
-          <g
-            className={isPlaying ? 'origin-[0_30px] animate-play' : ''}
-            style={{ animationDelay: `${x * 5}ms` }}
-          >
-            <g className="fill-night">
-              <circle cy="-25" r="6.5" />
-              <path d="M0-17C8-17 11-12 11-3L13 7Q14 12 9 13L11 30H4L2 15H-2L-4 30H-11L-9 13Q-14 12-13 7L-11-3C-11-12-8-17 0-17Z" />
-            </g>
-            <g className="fill-light">{instrument}</g>
-          </g>
-        </g>
-      ))}
-    </g>
-    {rowsAhead.map(({ depth, seatWidth, top, color }) => (
-      <g
-        key={depth}
-        className={`${color} ${camera}`}
-        style={{ transform: `translate(${120 - offset * 4}px, ${distance > depth + 1 ? top : 160}px)` }}
-      >
-        {seatColumns.map((column) => (
-          <rect
-            key={column}
-            x={(column + (depth % 2) / 2) * seatWidth * 1.12 - seatWidth / 2}
-            width={seatWidth}
-            height="80"
-            rx={seatWidth / 5}
-          />
+  curtain,
+}: StageViewProps) => {
+  const scale = 1.6 - distance * 0.1
+  const shift = offset * (17 - distance)
+  const openEdge = (120 + Math.abs(shift)) / scale
+
+  return (
+    <svg className="size-full" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect className="fill-curtain" y={-CURTAIN_ABOVE} width="240" height={150 + CURTAIN_ABOVE} />
+      <g className={`fill-velvet-deep ${camera}`} style={{ transform: `translateX(${offset * -3}px)` }}>
+        {curtainFolds.map((x) => (
+          <rect key={x} x={x} y={-CURTAIN_ABOVE} width="11" height={150 + CURTAIN_ABOVE} />
         ))}
       </g>
-    ))}
-  </svg>
-)
+      <g
+        className={camera}
+        style={{
+          transform: `translate(${120 - shift}px, 70px) skewY(${offset * 1.5}deg) scale(${scale})`,
+        }}
+      >
+        <path className="fill-light" d="M-300 24H300V40H-300Z" />
+        <path className="fill-night" d="M-300 40H300V140H-300Z" />
+        {musicians.map(({ x, instrument }) => (
+          <g key={x} transform={`translate(${x} 0)`}>
+            <g
+              className={isPlaying ? 'origin-[0_30px] animate-play' : ''}
+              style={{ animationDelay: `${x * 5}ms` }}
+            >
+              <g className="fill-night">
+                <circle cy="-25" r="6.5" />
+                <path d="M0-17C8-17 11-12 11-3L13 7Q14 12 9 13L11 30H4L2 15H-2L-4 30H-11L-9 13Q-14 12-13 7L-11-3C-11-12-8-17 0-17Z" />
+              </g>
+              <g className="fill-light">{instrument}</g>
+            </g>
+          </g>
+        ))}
+        {curtain !== undefined &&
+          [-1, 1].map((side) => (
+            <g
+              key={side}
+              className={camera}
+              style={{ transform: `translateX(${side * (1 - curtain) * openEdge}px) scaleX(${side})` }}
+            >
+              <path className="fill-curtain-front" d="M0-1000H400V34H0Z" />
+              {frontFolds.map((x) => (
+                <rect
+                  key={x}
+                  className="fill-velvet-deep"
+                  x={x}
+                  y={-CURTAIN_ABOVE}
+                  width="8"
+                  height={CURTAIN_ABOVE + 34}
+                />
+              ))}
+              <path className="fill-light-deep" d="M0 29H400V34H0Z" />
+            </g>
+          ))}
+      </g>
+      {rowsAhead.map(({ depth, seatWidth, top, color }) => (
+        <g
+          key={depth}
+          className={`${color} ${camera}`}
+          style={{ transform: `translate(${120 - offset * 4}px, ${distance > depth + 1 ? top : 160}px)` }}
+        >
+          {seatColumns.map((column) => (
+            <rect
+              key={column}
+              x={(column + (depth % 2) / 2) * seatWidth * 1.12 - seatWidth / 2}
+              width={seatWidth}
+              height="80"
+              rx={seatWidth / 5}
+            />
+          ))}
+        </g>
+      ))}
+    </svg>
+  )
+}

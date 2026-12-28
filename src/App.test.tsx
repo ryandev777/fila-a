@@ -118,15 +118,36 @@ describe('dados de quem compra', () => {
     ] as const) {
       const input = field(name)
       expect(input.getAttribute('aria-invalid')).toBe('true')
-      expect(document.getElementById(input.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(message)
+      expect(document.getElementById(input.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(
+        message,
+      )
     }
   })
 
-  it('formata o celular ao sair do campo', async () => {
+  it('põe a máscara no celular enquanto a pessoa digita', async () => {
     await goToCustomer()
-    await userEvent.type(field('Celular com DDD'), '+55 11 912345678')
-    await userEvent.tab()
-    expect(field('Celular com DDD').value).toBe('(11) 91234-5678')
+    const phone = field('Celular com DDD')
+    await userEvent.type(phone, '119')
+    expect(phone.value).toBe('(11) 9')
+    await userEvent.type(phone, '1234')
+    expect(phone.value).toBe('(11) 91234')
+    await userEvent.type(phone, '56789')
+    expect(phone.value).toBe('(11) 91234-5678')
+    await userEvent.type(phone, '{Backspace>9/}')
+    expect(phone.value).toBe('(11')
+
+    await userEvent.clear(phone)
+    await userEvent.type(phone, '+55 11 912345678')
+    expect(phone.value).toBe('(11) 91234-5678')
+  })
+
+  it('mantém o cursor no lugar ao corrigir o meio do celular', async () => {
+    await goToCustomer()
+    const phone = field('Celular com DDD')
+    await userEvent.type(phone, '11912345678')
+    await userEvent.type(phone, '{Backspace}7', { initialSelectionStart: 7, initialSelectionEnd: 7 })
+    expect(phone.value).toBe('(11) 97234-5678')
+    expect(phone.selectionStart).toBe(7)
   })
 
   it('guarda lugares e dados ao trocar de lugar', async () => {
@@ -168,9 +189,27 @@ describe('revisão do pedido', () => {
   })
 })
 
-describe('geração do Pix', () => {
-  afterEach(() => vi.restoreAllMocks())
+const acceptPayments = () =>
+  vi.spyOn(gateway, 'create').mockImplementation(async ({ reference, totalCents }) => ({
+    id: 'payments_1',
+    reference,
+    totalCents,
+    pixCode: 'SIMULATED_PIX_NOT_PAYABLE_payments_1',
+  }))
 
+const goToPix = async () => {
+  acceptPayments()
+  await goToReview()
+  await userEvent.click(button('Gerar Pix'))
+  await screen.findByRole('heading', { name: 'Pague com Pix' })
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(navigator, 'clipboard')
+})
+
+describe('geração do Pix', () => {
   it('avisa em todas as telas que nenhum pagamento é real', async () => {
     render(<App />)
     const notice = () => screen.getByRole('complementary', { name: 'Ambiente' }).textContent
@@ -181,16 +220,12 @@ describe('geração do Pix', () => {
   })
 
   it('mostra o código simulado depois de gerar', async () => {
-    const create = vi.spyOn(gateway, 'create').mockImplementation(async ({ reference, totalCents }) => ({
-      id: 'payments_1',
-      reference,
-      totalCents,
-      pixCode: 'SIMULATED_PIX_NOT_PAYABLE_payments_1',
-    }))
+    const create = acceptPayments()
     await goToReview()
     await userEvent.click(button('Gerar Pix'))
 
-    expect(document.activeElement).toBe(await screen.findByRole('heading', { name: 'Pague com Pix' }))
+    const heading = await screen.findByRole('heading', { name: 'Pague com Pix' })
+    expect(document.activeElement).toBe(heading)
     expect(screen.getByText('SIMULATED_PIX_NOT_PAYABLE_payments_1')).toBeTruthy()
     expect(create.mock.calls[0]?.[0]).toMatchObject({ totalCents: 14000, name: 'Rita Prado' })
   })
@@ -211,15 +246,18 @@ describe('geração do Pix', () => {
     ['authentication', /token/, 'Tentar de novo'],
     ['timeout', /não dá para saber/i, 'Gerar outro Pix'],
     ['network', /não dá para saber/i, 'Gerar outro Pix'],
-  ] as const)('explica a falha %s, mantém o pedido e oferece o próximo passo', async (kind, message, label) => {
-    vi.spyOn(gateway, 'create').mockRejectedValueOnce(new GatewayError(kind))
-    await goToReview()
-    await userEvent.click(button('Gerar Pix'))
+  ] as const)(
+    'explica a falha %s, mantém o pedido e oferece o próximo passo',
+    async (kind, message, label) => {
+      vi.spyOn(gateway, 'create').mockRejectedValueOnce(new GatewayError(kind))
+      await goToReview()
+      await userEvent.click(button('Gerar Pix'))
 
-    expect((await screen.findByRole('alert')).textContent).toMatch(message)
-    expect(screen.getByText('rita@exemplo.com')).toBeTruthy()
-    expect(button(label).getAttribute('aria-disabled')).toBe('false')
-  })
+      expect((await screen.findByRole('alert')).textContent).toMatch(message)
+      expect(screen.getByText('rita@exemplo.com')).toBeTruthy()
+      expect(button(label).getAttribute('aria-disabled')).toBe('false')
+    },
+  )
 
   it('mostra quanto falta para tentar de novo depois do limite', async () => {
     const create = vi.spyOn(gateway, 'create').mockRejectedValueOnce(new GatewayError('rateLimit', 12))
@@ -230,5 +268,94 @@ describe('geração do Pix', () => {
     expect(waiting.getAttribute('aria-disabled')).toBe('true')
     await userEvent.click(waiting)
     expect(create).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Pix aberto', () => {
+  const stubClipboard = (writeText: () => Promise<void>) =>
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+
+  it('mostra QR Code, prazo, lugares e total', async () => {
+    await goToPix()
+    expect(screen.getByRole('img', { name: 'QR Code do Pix de teste' })).toBeTruthy()
+    expect(screen.getByRole('timer', { name: 'Tempo para pagar' }).textContent).toMatch(/^(10:00|9:5\d)$/)
+    expect(screen.getByText('C4 e G1')).toBeTruthy()
+    expect(total()).toMatch(/R\$\s140/)
+  })
+
+  it('copia o código e avisa', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    stubClipboard(writeText)
+    await goToPix()
+    await userEvent.click(button('Copiar código'))
+    expect(writeText).toHaveBeenCalledWith('SIMULATED_PIX_NOT_PAYABLE_payments_1')
+    expect(await screen.findByRole('button', { name: 'Código copiado' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe('Código copiado.')
+  })
+
+  it('explica como copiar à mão quando o navegador não deixa', async () => {
+    stubClipboard(vi.fn().mockRejectedValue(new Error('bloqueado')))
+    await goToPix()
+    await userEvent.click(button('Copiar código'))
+    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/Selecione o código/))
+  })
+
+  it('trava as outras ações enquanto espera a gateway', async () => {
+    vi.spyOn(gateway, 'resolve').mockReturnValue(new Promise(() => {}))
+    await goToPix()
+    await userEvent.click(button('Aprovar'))
+    for (const name of ['Aprovar', 'Recusar', 'Expirar', 'Cancelar e liberar lugares'])
+      expect(button(name).getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('Esperando a resposta da gateway.')
+  })
+
+  it('mantém o Pix aberto quando a ação falha', async () => {
+    vi.spyOn(gateway, 'resolve').mockRejectedValueOnce(new GatewayError('timeout'))
+    await goToPix()
+    await userEvent.click(button('Aprovar'))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Pix continua aberto/)
+    expect(screen.getByRole('img', { name: 'QR Code do Pix de teste' })).toBeTruthy()
+    expect(button('Aprovar').getAttribute('aria-disabled')).toBe('false')
+  })
+})
+
+describe('resultado do pagamento', () => {
+  const finish = async (action: string, name: string) => {
+    await goToPix()
+    await userEvent.click(button(action))
+    const heading = await screen.findByRole('heading', { name }, { timeout: 2000 })
+    expect(document.activeElement).toBe(heading)
+  }
+
+  it('aprovado: entrega o ingresso e tira os lugares da venda', async () => {
+    await finish('Aprovar', 'Lugares garantidos')
+    const ticket = screen.getByRole('article', { name: 'Ingresso' })
+    for (const text of ['Quarteto Meia-Luz', 'C4 e G1', 'Rita Prado', 'Sala Aurora', 'não vale entrada'])
+      expect(ticket.textContent).toContain(text)
+
+    await userEvent.click(button('Escolher outros lugares'))
+    expect(seat(/Fila C, lugar 4, ocupado/).disabled).toBe(true)
+    expect(total()).toMatch(/R\$\s0/)
+  })
+
+  it('recusado: volta ao pedido com tudo guardado', async () => {
+    await finish('Recusar', 'Pix recusado')
+    await userEvent.click(button('Voltar ao pedido'))
+    expect(screen.getByText('rita@exemplo.com')).toBeTruthy()
+    expect(button('Gerar Pix')).toBeTruthy()
+  })
+
+  it.each([
+    ['Cancelar e liberar lugares', 'Pedido cancelado'],
+    ['Expirar', 'O tempo acabou'],
+  ])('%s: devolve os lugares e guarda os dados', async (action, heading) => {
+    await finish(action, heading)
+    expect(screen.getByText(/De volta à venda: C4 e G1/)).toBeTruthy()
+
+    await userEvent.click(button('Escolher lugares de novo'))
+    expect(seat(/Fila C, lugar 4, R/).checked).toBe(false)
+    await userEvent.click(seat(/Fila H, lugar 1/))
+    await userEvent.click(button('Continuar'))
+    expect(field('Nome').value).toBe('Rita Prado')
   })
 })

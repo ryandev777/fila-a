@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useReducer, useRef } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useReducer, useRef } from 'react'
 import {
   canCreate,
   checkoutReducer,
@@ -9,35 +9,33 @@ import {
   type Step,
 } from '../models/checkout'
 import type { CustomerFields } from '../models/customer'
+import { describeDeadline, PAYMENT_SECONDS } from '../models/deadline'
 import { GatewayError } from '../models/gateway/errors'
-import {
-  createReference,
-  preparePayment,
-  type PaymentAction,
-  type PaymentGateway,
-} from '../models/payment'
-import { useCooldown } from './useCooldown'
+import { createReference, preparePayment, type PaymentAction, type PaymentGateway } from '../models/payment'
+import { useCountdown } from './useCountdown'
 
 export const useCheckout = (gateway: PaymentGateway) => {
   const [state, dispatch] = useReducer(checkoutReducer, initialCheckout)
-  const cooldown = useCooldown()
+  const cooldown = useCountdown()
+  const deadline = useCountdown()
   const isLocked = useRef(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (state.status !== 'creating' && state.status !== 'processing') isLocked.current = false
   }, [state])
 
-  const run = async (
-    operationId: string,
-    started: CheckoutEvent,
-    request: () => Promise<CheckoutEvent>,
-  ) => {
+  useEffect(() => {
+    if (deadline.seconds === 0 && openPaymentOf(state)) dispatch({ type: 'timeUp' })
+  }, [deadline.seconds, state])
+
+  const run = async (operationId: string, started: CheckoutEvent, request: () => Promise<CheckoutEvent>) => {
     if (isLocked.current || cooldown.isActive()) return
     isLocked.current = true
     dispatch(started)
 
     try {
-      dispatch(await request())
+      const succeeded = await request()
+      startTransition(() => dispatch(succeeded))
     } catch (error) {
       const failure = error instanceof GatewayError ? error : new GatewayError('invalidResponse')
       if (failure.kind === 'rateLimit') cooldown.start(failure.retryAfterSeconds)
@@ -49,15 +47,17 @@ export const useCheckout = (gateway: PaymentGateway) => {
     state,
     screen: screenOf(state),
     cooldownSeconds: cooldown.seconds,
+    deadline: describeDeadline(deadline.seconds),
     goTo: (step: Step) => startTransition(() => dispatch({ type: 'goTo', step })),
 
     createPayment: async (seatIds: string[], customer: CustomerFields) => {
       if (!canCreate(state)) return
       const reference = createReference()
-      await run(reference, { type: 'create', reference }, async () => ({
-        type: 'created',
-        payment: await gateway.create(preparePayment(reference, seatIds, customer)),
-      }))
+      await run(reference, { type: 'create', reference }, async () => {
+        const payment = await gateway.create(preparePayment(reference, seatIds, customer))
+        deadline.start(PAYMENT_SECONDS)
+        return { type: 'created', payment }
+      })
     },
 
     resolvePayment: async (action: PaymentAction) => {

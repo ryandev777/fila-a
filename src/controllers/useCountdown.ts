@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 const TICK_MS = 250
 
-export const useCooldown = () => {
+export const useCountdown = () => {
   const endsAt = useRef(0)
   const [seconds, setSeconds] = useState(0)
   const isCounting = seconds > 0

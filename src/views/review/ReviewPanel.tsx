@@ -5,6 +5,7 @@ import type { GatewayErrorKind } from '../../models/gateway/errors'
 import type { Seat } from '../../models/seating'
 import { StageView } from '../seating/StageView'
 import { Button } from '../shared/Button'
+import { FailureNotice } from '../shared/FailureNotice'
 import { OrderFooter } from '../shared/OrderFooter'
 import { ScreenTitle } from '../shared/ScreenTitle'
 import { TextButton } from '../shared/TextButton'
@@ -82,7 +83,7 @@ export const ReviewPanel = ({
     <OrderFooter
       label={<span className="md:hidden">{seatNames}</span>}
       total={total}
-      failure={failure}
+      notice={failure && <FailureNotice kind={failure} />}
     >
       <Button aria-disabled={isCreating || cooldownSeconds > 0} onClick={onCreatePayment}>
         {isCreating ? 'Gerando o Pix' : describeAction(failure, cooldownSeconds)}

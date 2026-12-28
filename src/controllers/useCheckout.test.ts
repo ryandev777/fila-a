@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GatewayError } from '../models/gateway/errors'
 import { stagingGateway } from '../models/gateway/stagingGateway'
@@ -55,6 +56,22 @@ describe('controle do checkout', () => {
     })
     expect(resolve.mock.calls).toEqual([['payments_1', 'approve']])
     expect(checkout.current.state.status).toBe('approved')
+  })
+
+  it('aceita a próxima ação no instante em que o Pix aparece', async () => {
+    const { result } = renderHook(() => {
+      const checkout = useCheckout({ create, resolve })
+      const { state, resolvePayment } = checkout
+      useLayoutEffect(() => {
+        if (state.status === 'awaiting') void resolvePayment('approve')
+      })
+      return checkout
+    })
+    act(() => result.current.goTo('customer'))
+    act(() => result.current.goTo('review'))
+    await act(() => result.current.createPayment(seatIds, customer))
+    expect(resolve).toHaveBeenCalledTimes(1)
+    expect(result.current.state.status).toBe('approved')
   })
 
   it('usa outra referência em cada tentativa', async () => {
@@ -122,5 +139,33 @@ describe('controle do checkout', () => {
     expect(checkout.current.cooldownSeconds).toBe(0)
     await act(() => checkout.current.createPayment(seatIds, customer))
     expect(checkout.current.state.status).toBe('awaiting')
+  })
+
+  it('expira em 10 minutos sem chamar a gateway', async () => {
+    const checkout = renderAtReview()
+    await act(() => checkout.current.createPayment(seatIds, customer))
+    expect(checkout.current.deadline).toEqual({ timeLeft: '10:00', elapsed: 0, isEnding: false })
+
+    await act(() => vi.advanceTimersByTimeAsync(300_000))
+    expect(checkout.current.deadline).toEqual({ timeLeft: '5:00', elapsed: 0.5, isEnding: false })
+    await act(() => vi.advanceTimersByTimeAsync(291_000))
+    expect(checkout.current.deadline).toMatchObject({ timeLeft: '0:09', isEnding: true })
+    await act(() => vi.advanceTimersByTimeAsync(9_000))
+    expect(checkout.current.state.status).toBe('expired')
+    expect(resolve).not.toHaveBeenCalled()
+  })
+
+  it('expira o Pix se a ação falhar depois do fim do prazo', async () => {
+    resolve.mockImplementationOnce(
+      () => new Promise((_, reject) => setTimeout(() => reject(new GatewayError('timeout')), 15_000)),
+    )
+    const checkout = renderAtReview()
+    await act(() => checkout.current.createPayment(seatIds, customer))
+    await act(() => vi.advanceTimersByTimeAsync(595_000))
+    act(() => void checkout.current.resolvePayment('approve'))
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(checkout.current.state.status).toBe('processing')
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
+    expect(checkout.current.state.status).toBe('expired')
   })
 })
