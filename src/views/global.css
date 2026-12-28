@@ -1,3 +1,6 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
 @font-face {
   font-family: 'Sansita';
   src: url('/fonts/sansita-800-italic.woff2') format('woff2');
@@ -13,62 +16,32 @@
   font-display: swap;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  html {
+    scroll-padding-bottom: 6rem;
+  }
 
-html {
-  scroll-padding-bottom: 6rem;
-}
+  body {
+    background: var(--color-room);
+    color: var(--color-night);
+    line-height: 1.4;
+  }
 
-body {
-  margin: 0;
-  background: var(--room);
-  color: var(--night);
-  font-family: var(--font-text);
-  font-size: var(--text-m);
-  line-height: 1.4;
-}
+  p {
+    text-wrap: pretty;
+  }
 
-p {
-  text-wrap: pretty;
-}
+  :focus-visible {
+    outline: 3px solid var(--color-velvet);
+    outline-offset: 3px;
+  }
 
-h1,
-p,
-ul,
-dl,
-dd,
-figure {
-  margin: 0;
-  padding: 0;
-}
-
-ul {
-  list-style: none;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-:focus-visible {
-  outline: 3px solid var(--velvet);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 }

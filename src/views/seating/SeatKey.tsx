@@ -1,5 +1,4 @@
 import { Armchair } from './Armchair'
-import styles from './SeatKey.module.css'
 
 const meanings = [
   { state: 'free', label: 'Livre' },
@@ -8,9 +7,9 @@ const meanings = [
 ] as const
 
 export const SeatKey = () => (
-  <div className={styles.key}>
+  <div className="flex justify-center gap-5 text-sm text-paper xl:justify-start">
     {meanings.map(({ state, label }) => (
-      <span key={state} className={styles.meaning}>
+      <span key={state} className="grid grid-cols-[1.75rem_auto] items-center gap-2">
         <Armchair state={state} />
         {label}
       </span>
