@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateTotalCents, describeSeats, getSeat, rows, toggleSeat } from './seating'
+import { calculateTotalCents, describeSeats, getSeat, markAsTaken, rows, toggleSeat } from './seating'
 
 const seats = rows.flatMap((row) => row.seats)
 
@@ -72,5 +72,16 @@ describe('nomes dos lugares', () => {
   it('junta os códigos como se fala', () => {
     expect(describeSeats(['C4'])).toBe('C4')
     expect(describeSeats(['C4', 'C5', 'D5'])).toBe('C4, C5 e D5')
+  })
+})
+
+describe('lugares comprados nesta visita', () => {
+  it('passam a aparecer ocupados sem mudar os outros', () => {
+    const taken = (map: typeof rows) =>
+      map.flatMap((row) => row.seats.filter((seat) => seat.isTaken).map((seat) => seat.id))
+    expect(taken(markAsTaken(rows, ['C4', 'G1']))).toEqual(
+      expect.arrayContaining([...taken(rows), 'C4', 'G1']),
+    )
+    expect(taken(markAsTaken(rows, ['C4', 'G1']))).toHaveLength(taken(rows).length + 2)
   })
 })

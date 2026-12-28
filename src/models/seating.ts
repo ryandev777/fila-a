@@ -51,6 +51,12 @@ export const rows: Row[] = plan.map(({ letter, seatCount, priceCents, taken }, r
   return { ...shared, letter, seats }
 })
 
+export const markAsTaken = (map: Row[], seatIds: string[]): Row[] =>
+  map.map((row) => ({
+    ...row,
+    seats: row.seats.map((seat) => (seatIds.includes(seat.id) ? { ...seat, isTaken: true } : seat)),
+  }))
+
 const seatsById = new Map(rows.flatMap((row) => row.seats).map((seat) => [seat.id, seat]))
 
 export const getSeat = (seatId: string) => {

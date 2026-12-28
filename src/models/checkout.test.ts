@@ -46,6 +46,8 @@ describe('estados do checkout', () => {
     ['receber resultado de outro pagamento', cancelling, { type: 'resolved', paymentId: 'payments_0', outcome: 'cancelled' }],
     ['receber resultado de outra ação', cancelling, { type: 'resolved', paymentId: 'payments_1', outcome: 'approved' }],
     ['receber falha de outra tentativa', creating, { type: 'failed', operationId: 'ref-0', kind: 'timeout' }],
+    ['encerrar o prazo durante uma ação', cancelling, { type: 'timeUp' }],
+    ['encerrar o prazo sem Pix aberto', review, { type: 'timeUp' }],
     ['revisar de novo um pedido aprovado', { status: 'approved', payment }, { type: 'goTo', step: 'review' }],
   ])('ignora: %s', (_, state, event) => {
     expect(checkoutReducer(state, event)).toBe(state)
@@ -63,6 +65,10 @@ describe('estados do checkout', () => {
     expect(failed).toEqual(failedAction)
     expect(screenOf(failed)).toBe('pix')
     expect(run(failed, { type: 'process', action: 'cancel' })).toEqual(cancelling)
+  })
+
+  it.each([awaiting, failedAction])('expira o Pix quando o prazo acaba em $status', (state) => {
+    expect(run(state, { type: 'timeUp' })).toEqual({ status: 'expired', payment })
   })
 
   it.each(['declined', 'cancelled', 'expired'] as const)('volta à revisão depois de %s', (status) => {

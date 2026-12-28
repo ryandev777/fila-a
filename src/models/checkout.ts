@@ -21,6 +21,7 @@ export type CheckoutEvent =
   | { type: 'process'; action: PaymentAction }
   | { type: 'resolved'; paymentId: string; outcome: PaymentOutcome }
   | { type: 'failed'; operationId: string; kind: GatewayErrorKind }
+  | { type: 'timeUp' }
 
 export const initialCheckout: CheckoutState = { status: 'editing', step: 'seats' }
 
@@ -99,6 +100,11 @@ export const checkoutReducer = (state: CheckoutState, event: CheckoutEvent): Che
         outcomeByAction[state.action] === event.outcome
         ? { status: event.outcome, payment: state.payment }
         : state
+
+    case 'timeUp': {
+      const payment = openPaymentOf(state)
+      return payment ? { status: 'expired', payment } : state
+    }
 
     case 'failed': {
       if (!isCurrentOperation(state, event.operationId)) return state
