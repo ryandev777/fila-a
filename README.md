@@ -1,10 +1,12 @@
 # Fila A
 
-Loja de ingressos para um show fictício, com mapa de lugares e pagamento por Pix em ambiente de testes. Antes de pagar, a pessoa vê o palco do ponto de vista de cada poltrona.
+[![Testes](https://github.com/ryandev777/fila-a/actions/workflows/testes.yml/badge.svg)](https://github.com/ryandev777/fila-a/actions/workflows/testes.yml)
+
+Loja de ingressos para um show fictício, com mapa de lugares e pagamento por Pix em ambiente de testes. Antes de pagar, a pessoa vê o palco e ouve o quarteto do ponto de vista de cada poltrona.
 
 Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
 
-![Mapa de lugares, com a vista do palco a partir da poltrona escolhida](docs/mapa.png)
+![Mapa de lugares, com três poltronas juntas acesas pela busca e a vista do palco a partir delas](docs/mapa.png)
 
 **Objetivo:** mostrar um checkout completo só no front-end, com integração à gateway, validação, tratamento de cada falha e retorno visual de cada resultado.
 
@@ -69,11 +71,12 @@ Se o modo for `staging` e faltar o token, o servidor não inicia e diz o que pre
 
 ## Roteiro rápido de avaliação
 
-1. Passe pelas poltronas: a vista do palco muda conforme a fila e o lado. As marcadas como "Seu" já são da pessoa de exemplo.
-2. Escolha até 5 lugares e continue. Os dados vêm preenchidos; apague algum para ver a validação.
-3. Abra **Bastidores**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
-4. Na tela do Pix, use **Simular retorno da gateway** para aprovar, recusar ou expirar. Cancelar é uma ação de quem compra.
-5. Com o Pix aprovado, baixe o ingresso. Em **Ingressos**, veja o histórico e troque de pessoa.
+1. No palco, clique em **Ouvir da C4** e passe pelas poltronas, de preferência com fone. A vista e o som mudam conforme a fila e o lado. As marcadas como "Seu" já são da pessoa de exemplo.
+2. Em **Quantos lugares juntos?**, escolha 3 e baixe o valor: o mapa acende o melhor grupo que cabe nele. Também dá para escolher poltrona por poltrona, até 5.
+3. Continue. Os dados vêm preenchidos; apague algum para ver a validação.
+4. Abra **Bastidores**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
+5. Na tela do Pix, use **Simular retorno da gateway** para aprovar, recusar ou expirar. Cancelar é uma ação de quem compra.
+6. Com o Pix aprovado, baixe o ingresso em PDF. Em **Ingressos**, veja o histórico e troque de pessoa.
 
 ![Bastidores abertos, com uma falha provocada e a loja contando o tempo para tentar de novo](docs/bastidores.png)
 
@@ -88,18 +91,18 @@ Se o modo for `staging` e faltar o token, o servidor não inicia e diz o que pre
 | Vitest e Testing Library        | Testes de regras, hooks e telas                                                     |
 | Playwright e axe-core           | Fluxo completo e acessibilidade no navegador                                        |
 
-Não há biblioteca de componentes. As ilustrações são SVG feitos para o projeto, e as fontes Sansita e Hanken Grotesk ficam no próprio repositório, com suas licenças em `public/fonts`.
+Não há biblioteca de componentes, de áudio nem de PDF. A música é calculada em `src/models/quartet.ts` e tocada com a Web Audio API, e o PDF é montado em `src/models/pdf.ts`. As ilustrações são SVG feitos para o projeto, e as fontes Sansita e Hanken Grotesk ficam no próprio repositório, com suas licenças em `public/fonts`.
 
 ## Arquitetura
 
 O projeto segue o MVC, adaptado ao React:
 
-| Camada     | Pasta             | Responsabilidade                                                                                     |
-| ---------- | ----------------- | ---------------------------------------------------------------------------------------------------- |
-| Model      | `src/models`      | Regras de lugares e preços, validação, estados do checkout e clientes da gateway. Não importa React. |
-| View       | `src/views`       | Componentes e estilos. Recebem dados e ações por props e não fazem requisições.                      |
-| Controller | `src/controllers` | Hooks que tratam os eventos, chamam os models e entregam o estado pronto.                            |
-| Composição | `src/App.tsx`     | Liga os controllers às views.                                                                        |
+| Camada     | Pasta             | Responsabilidade                                                                                               |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| Model      | `src/models`      | Regras de lugares e preços, validação, estados do checkout, clientes da gateway, som e PDF. Não importa React. |
+| View       | `src/views`       | Componentes e estilos. Recebem dados e ações por props e não fazem requisições.                                |
+| Controller | `src/controllers` | Hooks que tratam os eventos, chamam os models e entregam o estado pronto.                                      |
+| Composição | `src/App.tsx`     | Liga os controllers às views.                                                                                  |
 
 No MVC clássico, o controller costuma escolher e atualizar a view. No React, a tela é uma função do estado, então aqui o controller é um hook que devolve estado e ações, e o `App.tsx` escolhe a tela.
 
@@ -109,7 +112,7 @@ O ESLint garante essas fronteiras: models não importam React nem as outras cama
 src/
   models/         regras, tipos, validação e estados
     gateway/      cliente HTTP, gateway de testes, simulador e tipos de erro
-  controllers/    checkout, lugares, formulário, bastidores, pessoas e ingresso
+  controllers/    checkout, lugares, busca, som, formulário, bastidores, pessoas e ingresso
   views/          uma pasta por tela, mais shared/
 e2e/              testes do fluxo completo
 public/_headers   cabeçalhos de segurança do deploy
@@ -229,7 +232,10 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 
 <img src="docs/ingresso.png" width="300" alt="Ingresso no celular, com a vista da poltrona comprada, os lugares e o QR Code" />
 
-- **O palco é o fio condutor.** A vista da poltrona cresce no checkout, a cortina fecha conforme o prazo do Pix passa e a cena termina no ingresso.
+- **O palco é o fio condutor.** A cortina abre ao entrar, a vista da poltrona cresce no checkout, a cortina fecha conforme o prazo do Pix passa e, no ingresso, o quarteto agradece enquanto a plateia joga rosas.
+- **Ouvir do seu lugar:** o som é mais forte e aberto na frente, mais suave e estreito no fundo, e cada instrumento vem do lado certo. Só toca depois do clique e para ao sair do mapa.
+- **Lugares juntos:** a busca mostra o melhor grupo de cada fila, começando pelo mais perto do palco e do centro.
+- **Ingresso em PDF:** traz endereço, horários, lugares, valor e QR Code, com texto que pode ser buscado e lido por leitor de tela.
 - **Responsiva a partir de 320 px**, sem rolagem lateral e com o resumo do pedido sempre à vista.
 - **Teclado:** todo o fluxo funciona sem mouse, com foco visível e levado ao título de cada tela ou ao primeiro campo com erro.
 - **Leitores de tela:** campos com rótulo, estados anunciados e poltronas descritas por fila, número e preço.
@@ -241,7 +247,7 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 npm test
 ```
 
-Cobre os models (preços, validação, estados, cliente HTTP e tradução dos erros), os controllers (trava de envio, tempo esgotado, resposta atrasada e espera do 429) e as telas.
+Cobre os models (preços, validação, estados, cliente HTTP, tradução dos erros, busca de lugares, som e PDF), os controllers (trava de envio, tempo esgotado, resposta atrasada e espera do 429) e as telas.
 
 ```bash
 npx playwright install chromium
@@ -253,17 +259,21 @@ Cobre, em desktop e celular:
 - os quatro resultados do pagamento;
 - os erros 401, 429 e 500, o tempo esgotado e a queda de rede;
 - o clique duplo, o fim do prazo e as regras do proxy;
-- os Bastidores, a troca de pessoa e o download do ingresso;
+- os Bastidores, a troca de pessoa e o download do ingresso em PDF;
+- o som de cada poltrona e a busca de lugares juntos;
 - a compra só com o teclado (desktop) e a acessibilidade das telas em 320, 768 e 1280 px, com o axe.
 
 O primeiro comando baixa o navegador e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token.
+
+O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar lint, tipos, testes, build e o fluxo no navegador a cada envio para a `main` e a cada pull request.
 
 ## Limites conhecidos
 
 - **A reserva só existe no navegador.** Compras novas e lugares ocupados por elas somem ao recarregar a página.
 - **As pessoas de exemplo são fictícias.** Rita, Caio e Lia, com seus históricos, ficam em `src/models/visitors.ts`. Não há login.
 - **O ingresso é de demonstração.** O QR Code traz os dados do show e um código, sem dados pessoais, e não vale entrada.
-- **"Compartilhar" depende do aparelho.** O botão só aparece quando o navegador aceita enviar imagens. O envio por e-mail a partir da loja exigiria um servidor.
+- **"Compartilhar" depende do aparelho.** O botão só aparece quando o navegador aceita enviar arquivos PDF. O envio por e-mail a partir da loja exigiria um servidor.
+- **O endereço é inventado**, como o show, a sala e as pessoas.
 - **O botão Voltar do navegador sai da loja.** As etapas não têm endereço próprio.
 - **Testada só no Chromium.** Faltam testes no Safari, no Firefox e com leitores de tela reais.
 
@@ -281,13 +291,13 @@ O desafio pede a solução sem back-end, então estes itens da lista de entrega 
 
 **Ferramenta:** Claude Code, da Anthropic, com instruções extras para código enxuto, direção visual e testes escritos antes do código.
 
-| Etapa              | O que a IA fez                                                                                   | O que foi decisão do autor                                                                                                   |
-| ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                        | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos  |
-| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px   | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico e ingresso para baixar |
-| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                        | Regras de segurança e de controle das requisições                                                                            |
-| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor | Quais cenários deviam ser cobertos                                                                                           |
-| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                              | Fez todos os commits e escolheu a Cloudflare para a publicação                                                               |
+| Etapa              | O que a IA fez                                                                                   | O que foi decisão do autor                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                        | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos                                                                                                             |
+| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px   | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico, ingresso em PDF com endereço e mais animações. Escolheu o som por poltrona e a busca de lugares juntos entre as ideias propostas |
+| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                        | Regras de segurança e de controle das requisições                                                                                                                                                                                       |
+| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor | Quais cenários deviam ser cobertos                                                                                                                                                                                                      |
+| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                              | Fez todos os commits e escolheu a Cloudflare para a publicação                                                                                                                                                                          |
 
 **Finalidade:** acelerar a implementação e ampliar a cobertura de testes e de casos de falha.
 
