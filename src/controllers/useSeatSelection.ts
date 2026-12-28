@@ -7,9 +7,11 @@ const FIRST_PREVIEW_ID = 'C4'
 export const useSeatSelection = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [previewId, setPreviewId] = useState(FIRST_PREVIEW_ID)
+  const selectedSeats = selectedIds.map(getSeat)
 
   return {
-    selectedSeats: selectedIds.map(getSeat),
+    selectedSeats,
+    lastChosenSeat: selectedSeats.at(-1),
     seatNames: describeSeats(selectedIds),
     total: formatCents(calculateTotalCents(selectedIds)),
     maxSeats: MAX_SEATS,

@@ -37,6 +37,7 @@ const musicians: { x: number; instrument: ReactNode }[] = [
   },
 ]
 
+const CURTAIN_ABOVE = 1000
 const curtainFolds = Array.from({ length: 11 }, (_, index) => index * 28 - 28)
 
 const rowsAhead = [
@@ -51,10 +52,10 @@ type StageViewProps = { seat: Pick<Seat, 'distanceInMeters' | 'offsetFromCenter'
 
 export const StageView = ({ seat: { distanceInMeters: distance, offsetFromCenter: offset } }: StageViewProps) => (
   <svg className="size-full" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect className="fill-curtain" width="240" height="150" />
+    <rect className="fill-curtain" y={-CURTAIN_ABOVE} width="240" height={150 + CURTAIN_ABOVE} />
     <g className={`fill-velvet-deep ${camera}`} style={{ transform: `translateX(${offset * -3}px)` }}>
       {curtainFolds.map((x) => (
-        <rect key={x} x={x} width="11" height="150" />
+        <rect key={x} x={x} y={-CURTAIN_ABOVE} width="11" height={150 + CURTAIN_ABOVE} />
       ))}
     </g>
     <g

@@ -1,28 +1,40 @@
+import type { Ref } from 'react'
 import type { Concert } from '../../models/concert'
 import type { Row } from '../../models/seating'
 import { ConcertHeader } from '../concert/ConcertHeader'
+import { Screen } from '../shared/Screen'
 import { SeatKey } from './SeatKey'
 import { SeatMap } from './SeatMap'
 import { SelectionPanel, type Selection } from './SelectionPanel'
 
 type SeatingScreenProps = {
+  titleRef: Ref<HTMLHeadingElement>
   concert: Concert
   rows: Row[]
   selection: Selection
   onToggle: (seatId: string) => void
   onPreview: (seatId: string) => void
+  onContinue: () => void
 }
 
-export const SeatingScreen = ({ concert, rows, selection, onToggle, onPreview }: SeatingScreenProps) => (
-  <div className="min-h-svh md:grid md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_clamp(26rem,40vw,34rem)]">
+export const SeatingScreen = ({
+  titleRef,
+  concert,
+  rows,
+  selection,
+  onToggle,
+  onPreview,
+  onContinue,
+}: SeatingScreenProps) => (
+  <Screen>
     <a
       className="absolute top-3 left-3 z-2 bg-light px-5 py-3 font-semibold text-night underline not-focus:-translate-y-[200%]"
       href="#resumo"
     >
       Ir para o resumo
     </a>
-    <main className="@container grid content-start gap-5 pb-8 xl:grid-cols-[minmax(15rem,1fr)_auto] xl:grid-rows-[1fr_auto] xl:p-8">
-      <ConcertHeader concert={concert} />
+    <main className="@container grid grow content-start gap-5 pb-8 xl:grid-cols-[minmax(15rem,1fr)_auto] xl:grid-rows-[1fr_auto] xl:p-8">
+      <ConcertHeader concert={concert} titleRef={titleRef} />
       <SeatMap
         rows={rows}
         selectedIds={selection.selectedSeats.map((seat) => seat.id)}
@@ -32,6 +44,6 @@ export const SeatingScreen = ({ concert, rows, selection, onToggle, onPreview }:
       />
       <SeatKey />
     </main>
-    <SelectionPanel {...selection} />
-  </div>
+    <SelectionPanel {...selection} onContinue={onContinue} />
+  </Screen>
 )
