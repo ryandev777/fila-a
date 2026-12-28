@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { gateway } from './models/gateway'
+import { GatewayError } from './models/gateway/errors'
 
 vi.stubGlobal('CSS', { escape: (name: string) => name })
 
@@ -163,5 +165,70 @@ describe('revisão do pedido', () => {
     await userEvent.type(field('Nome'), 'Rita Lima')
     await userEvent.click(button('Revisar pedido'))
     expect(await screen.findByText('Rita Lima')).toBeTruthy()
+  })
+})
+
+describe('geração do Pix', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('avisa em todas as telas que nenhum pagamento é real', async () => {
+    render(<App />)
+    const notice = () => screen.getByRole('complementary', { name: 'Ambiente' }).textContent
+    expect(notice()).toMatch(/Demonstração/)
+    await userEvent.click(seat(/Fila C, lugar 4/))
+    await userEvent.click(button('Continuar'))
+    expect(notice()).toMatch(/Demonstração/)
+  })
+
+  it('mostra o código simulado depois de gerar', async () => {
+    const create = vi.spyOn(gateway, 'create').mockImplementation(async ({ reference, totalCents }) => ({
+      id: 'payments_1',
+      reference,
+      totalCents,
+      pixCode: 'SIMULATED_PIX_NOT_PAYABLE_payments_1',
+    }))
+    await goToReview()
+    await userEvent.click(button('Gerar Pix'))
+
+    expect(document.activeElement).toBe(await screen.findByRole('heading', { name: 'Pague com Pix' }))
+    expect(screen.getByText('SIMULATED_PIX_NOT_PAYABLE_payments_1')).toBeTruthy()
+    expect(create.mock.calls[0]?.[0]).toMatchObject({ totalCents: 14000, name: 'Rita Prado' })
+  })
+
+  it('trava o pedido enquanto o Pix é gerado', async () => {
+    vi.spyOn(gateway, 'create').mockReturnValue(new Promise(() => {}))
+    await goToReview()
+    await userEvent.click(button('Gerar Pix'))
+
+    expect(button('Gerando o Pix').getAttribute('aria-disabled')).toBe('true')
+    expect(button('Trocar lugares').disabled).toBe(true)
+    expect(button('Alterar dados').disabled).toBe(true)
+    expect(screen.getByRole('status').textContent).toBe('Gerando o Pix.')
+  })
+
+  it.each([
+    ['unavailable', /fora do ar/, 'Tentar de novo'],
+    ['authentication', /token/, 'Tentar de novo'],
+    ['timeout', /não dá para saber/i, 'Gerar outro Pix'],
+    ['network', /não dá para saber/i, 'Gerar outro Pix'],
+  ] as const)('explica a falha %s, mantém o pedido e oferece o próximo passo', async (kind, message, label) => {
+    vi.spyOn(gateway, 'create').mockRejectedValueOnce(new GatewayError(kind))
+    await goToReview()
+    await userEvent.click(button('Gerar Pix'))
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(message)
+    expect(screen.getByText('rita@exemplo.com')).toBeTruthy()
+    expect(button(label).getAttribute('aria-disabled')).toBe('false')
+  })
+
+  it('mostra quanto falta para tentar de novo depois do limite', async () => {
+    const create = vi.spyOn(gateway, 'create').mockRejectedValueOnce(new GatewayError('rateLimit', 12))
+    await goToReview()
+    await userEvent.click(button('Gerar Pix'))
+
+    const waiting = await screen.findByRole('button', { name: /Espere 1[12] s/ })
+    expect(waiting.getAttribute('aria-disabled')).toBe('true')
+    await userEvent.click(waiting)
+    expect(create).toHaveBeenCalledTimes(1)
   })
 })

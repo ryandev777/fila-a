@@ -29,8 +29,23 @@
   --breakpoint-md: 45rem;
   --breakpoint-xl: 75rem;
 
+  --spacing-notice: 2rem;
+  --spacing-stage: calc(100svh - 2rem);
+
   --default-transition-duration: 160ms;
   --default-transition-timing-function: ease-out;
   --transition-duration-camera: 420ms;
   --ease-camera: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-play: play 450ms ease-in-out infinite alternate;
+
+  @keyframes play {
+    from {
+      transform: rotate(-3deg);
+    }
+
+    to {
+      transform: rotate(3deg);
+    }
+  }
 }

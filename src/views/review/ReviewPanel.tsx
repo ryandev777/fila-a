@@ -1,8 +1,10 @@
 import type { Ref } from 'react'
 import type { Concert } from '../../models/concert'
 import type { Customer } from '../../models/customer'
+import type { GatewayErrorKind } from '../../models/gateway/errors'
 import type { Seat } from '../../models/seating'
 import { StageView } from '../seating/StageView'
+import { Button } from '../shared/Button'
 import { OrderFooter } from '../shared/OrderFooter'
 import { ScreenTitle } from '../shared/ScreenTitle'
 import { TextButton } from '../shared/TextButton'
@@ -14,8 +16,18 @@ type ReviewPanelProps = {
   seatNames: string
   total: string
   customer: Customer
+  isCreating: boolean
+  failure: GatewayErrorKind | undefined
+  cooldownSeconds: number
   onChangeSeats: () => void
   onChangeCustomer: () => void
+  onCreatePayment: () => void
+}
+
+const describeAction = (failure: GatewayErrorKind | undefined, cooldownSeconds: number) => {
+  if (cooldownSeconds > 0) return `Espere ${cooldownSeconds} s`
+  if (!failure) return 'Gerar Pix'
+  return failure === 'timeout' || failure === 'network' ? 'Gerar outro Pix' : 'Tentar de novo'
 }
 
 export const ReviewPanel = ({
@@ -25,8 +37,12 @@ export const ReviewPanel = ({
   seatNames,
   total,
   customer,
+  isCreating,
+  failure,
+  cooldownSeconds,
   onChangeSeats,
   onChangeCustomer,
+  onCreatePayment,
 }: ReviewPanelProps) => (
   <>
     <ScreenTitle ref={titleRef}>Confira o pedido</ScreenTitle>
@@ -51,14 +67,29 @@ export const ReviewPanel = ({
           </li>
         ))}
       </ul>
-      <TextButton onClick={onChangeSeats}>Trocar lugares</TextButton>
+      <TextButton disabled={isCreating} onClick={onChangeSeats}>
+        Trocar lugares
+      </TextButton>
     </div>
     <div className="border-t border-mist pt-3 wrap-anywhere">
       <p className="font-semibold">{customer.name}</p>
       <p>{customer.email}</p>
       <p>{customer.phone}</p>
-      <TextButton onClick={onChangeCustomer}>Alterar dados</TextButton>
+      <TextButton disabled={isCreating} onClick={onChangeCustomer}>
+        Alterar dados
+      </TextButton>
     </div>
-    <OrderFooter label={<span className="md:hidden">{seatNames}</span>} total={total} />
+    <OrderFooter
+      label={<span className="md:hidden">{seatNames}</span>}
+      total={total}
+      failure={failure}
+    >
+      <Button aria-disabled={isCreating || cooldownSeconds > 0} onClick={onCreatePayment}>
+        {isCreating ? 'Gerando o Pix' : describeAction(failure, cooldownSeconds)}
+      </Button>
+    </OrderFooter>
+    <p role="status" className="sr-only">
+      {isCreating && 'Gerando o Pix.'}
+    </p>
   </>
 )

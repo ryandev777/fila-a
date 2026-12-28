@@ -28,7 +28,7 @@ export const SeatingScreen = ({
 }: SeatingScreenProps) => (
   <Screen>
     <a
-      className="absolute top-3 left-3 z-2 bg-light px-5 py-3 font-semibold text-night underline not-focus:-translate-y-[200%]"
+      className="absolute top-3 left-3 z-20 bg-light px-5 py-3 font-semibold text-night underline not-focus:-translate-y-[200%]"
       href="#resumo"
     >
       Ir para o resumo

@@ -18,7 +18,7 @@
 
 @layer base {
   html {
-    scroll-padding-bottom: 8rem;
+    scroll-padding-block: 3rem 8rem;
   }
 
   body {

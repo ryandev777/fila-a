@@ -25,7 +25,7 @@ export const SelectionPanel = ({
 }: Selection & { onContinue: () => void }) => (
   <aside
     id="resumo"
-    className="sticky bottom-0 grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-3 bg-paper p-3 focus-visible:-outline-offset-3 md:top-0 md:flex md:h-svh md:flex-col md:items-stretch md:gap-3 md:overflow-y-auto md:p-5 xl:p-8"
+    className="sticky bottom-0 grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-3 bg-paper p-3 focus-visible:-outline-offset-3 md:top-notice md:flex md:h-stage md:flex-col md:items-stretch md:gap-3 md:overflow-y-auto md:p-5 xl:p-8"
     aria-label="Resumo do pedido"
     tabIndex={-1}
   >

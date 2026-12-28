@@ -48,9 +48,15 @@ const rowsAhead = [
 
 const seatColumns = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]
 
-type StageViewProps = { seat: Pick<Seat, 'distanceInMeters' | 'offsetFromCenter'> }
+type StageViewProps = {
+  seat: Pick<Seat, 'distanceInMeters' | 'offsetFromCenter'>
+  isPlaying?: boolean
+}
 
-export const StageView = ({ seat: { distanceInMeters: distance, offsetFromCenter: offset } }: StageViewProps) => (
+export const StageView = ({
+  seat: { distanceInMeters: distance, offsetFromCenter: offset },
+  isPlaying = false,
+}: StageViewProps) => (
   <svg className="size-full" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <rect className="fill-curtain" y={-CURTAIN_ABOVE} width="240" height={150 + CURTAIN_ABOVE} />
     <g className={`fill-velvet-deep ${camera}`} style={{ transform: `translateX(${offset * -3}px)` }}>
@@ -68,11 +74,16 @@ export const StageView = ({ seat: { distanceInMeters: distance, offsetFromCenter
       <path className="fill-night" d="M-300 40H300V140H-300Z" />
       {musicians.map(({ x, instrument }) => (
         <g key={x} transform={`translate(${x} 0)`}>
-          <g className="fill-night">
-            <circle cy="-25" r="6.5" />
-            <path d="M0-17C8-17 11-12 11-3L13 7Q14 12 9 13L11 30H4L2 15H-2L-4 30H-11L-9 13Q-14 12-13 7L-11-3C-11-12-8-17 0-17Z" />
+          <g
+            className={isPlaying ? 'origin-[0_30px] animate-play' : ''}
+            style={{ animationDelay: `${x * 5}ms` }}
+          >
+            <g className="fill-night">
+              <circle cy="-25" r="6.5" />
+              <path d="M0-17C8-17 11-12 11-3L13 7Q14 12 9 13L11 30H4L2 15H-2L-4 30H-11L-9 13Q-14 12-13 7L-11-3C-11-12-8-17 0-17Z" />
+            </g>
+            <g className="fill-light">{instrument}</g>
           </g>
-          <g className="fill-light">{instrument}</g>
         </g>
       ))}
     </g>
