@@ -14,7 +14,7 @@ type StageScreenProps = {
 
 export const StageScreen = ({ children, ...stage }: StageScreenProps) => (
   <Screen>
-    <StagePoster className="h-60 md:sticky md:top-notice md:h-stage" {...stage} />
+    <StagePoster className="h-60 md:sticky md:top-notice md:h-stage" transitionName="stage" {...stage} />
     <main className="flex grow flex-col gap-3 bg-paper px-5 pt-5 md:min-h-stage md:pb-5 xl:p-8">
       <Brand />
       {children}

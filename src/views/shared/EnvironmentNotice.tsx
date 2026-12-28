@@ -1,15 +1,19 @@
+import type { ReactNode } from 'react'
 import type { GatewayMode } from '../../models/gateway'
 
 const notices: Record<GatewayMode, string> = {
-  mock: 'Demonstração: nenhum pagamento é real',
-  staging: 'Ambiente de testes: use dados inventados',
+  mock: 'Demonstração: sem cobrança',
+  staging: 'Ambiente de testes',
 }
 
-export const EnvironmentNotice = ({ mode }: { mode: GatewayMode }) => (
+type EnvironmentNoticeProps = { mode: GatewayMode; children: ReactNode }
+
+export const EnvironmentNotice = ({ mode, children }: EnvironmentNoticeProps) => (
   <aside
-    className="sticky top-0 z-10 grid h-notice place-items-center bg-night text-sm text-paper"
+    className="sticky top-0 z-10 flex h-notice items-center justify-between bg-night pr-2 pl-5 text-sm text-paper xl:pr-5 xl:pl-8"
     aria-label="Ambiente"
   >
-    {notices[mode]}
+    <p className="leading-tight">{notices[mode]}</p>
+    <div className="flex h-full">{children}</div>
   </aside>
 )

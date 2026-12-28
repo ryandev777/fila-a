@@ -30,8 +30,8 @@
   --breakpoint-md: 45rem;
   --breakpoint-xl: 75rem;
 
-  --spacing-notice: 2rem;
-  --spacing-stage: calc(100svh - 2rem);
+  --spacing-notice: 2.75rem;
+  --spacing-stage: calc(100svh - 2.75rem);
 
   --default-transition-duration: 160ms;
   --default-transition-timing-function: ease-out;

@@ -12,13 +12,15 @@ import type { CustomerFields } from '../models/customer'
 import { describeDeadline, PAYMENT_SECONDS } from '../models/deadline'
 import { GatewayError } from '../models/gateway/errors'
 import { createReference, preparePayment, type PaymentAction, type PaymentGateway } from '../models/payment'
+import { admitRequest } from '../models/requestLimit'
 import { useCountdown } from './useCountdown'
 
-export const useCheckout = (gateway: PaymentGateway) => {
+export const useCheckout = (gateway: PaymentGateway, onApproved: (paymentId: string) => void) => {
   const [state, dispatch] = useReducer(checkoutReducer, initialCheckout)
   const cooldown = useCountdown()
   const deadline = useCountdown()
   const isLocked = useRef(false)
+  const sentAt = useRef<number[]>([])
 
   useLayoutEffect(() => {
     if (state.status !== 'creating' && state.status !== 'processing') isLocked.current = false
@@ -34,6 +36,7 @@ export const useCheckout = (gateway: PaymentGateway) => {
     dispatch(started)
 
     try {
+      sentAt.current = admitRequest(sentAt.current, Date.now())
       const succeeded = await request()
       startTransition(() => dispatch(succeeded))
     } catch (error) {
@@ -63,11 +66,11 @@ export const useCheckout = (gateway: PaymentGateway) => {
     resolvePayment: async (action: PaymentAction) => {
       const payment = openPaymentOf(state)
       if (!payment) return
-      await run(payment.id, { type: 'process', action }, async () => ({
-        type: 'resolved',
-        paymentId: payment.id,
-        outcome: await gateway.resolve(payment.id, action),
-      }))
+      await run(payment.id, { type: 'process', action }, async () => {
+        const outcome = await gateway.resolve(payment.id, action)
+        if (outcome === 'approved') onApproved(payment.id)
+        return { type: 'resolved', paymentId: payment.id, outcome }
+      })
     },
   }
 }

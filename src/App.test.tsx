@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { gateway } from './models/gateway'
 import { GatewayError } from './models/gateway/errors'
+import { drawTicket } from './models/ticketImage'
+
+vi.mock('./models/ticketImage')
 
 vi.stubGlobal('CSS', { escape: (name: string) => name })
 
@@ -56,8 +59,10 @@ describe('mapa de lugares', () => {
     await userEvent.hover(seat(/Fila H, lugar 3/))
     expect(caption()).toBe('Vista da H3, a 9 metros do palco')
 
-    await userEvent.tab()
-    await userEvent.tab()
+    for (const stop of ['Ingressos de Rita', 'Bastidores', 'Ir para o resumo', '']) {
+      await userEvent.tab()
+      expect(document.activeElement?.textContent).toBe(stop)
+    }
     expect(caption()).toBe('Vista da A1, a 2 metros do palco')
     expect(seat(/Fila A, lugar 1/).checked).toBe(false)
   })
@@ -74,11 +79,16 @@ const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', {
 const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name)
 const title = (name: string) => screen.getByRole('heading', { name })
 
-const goToCustomer = async () => {
+const openCustomer = async () => {
   render(<App />)
   await userEvent.click(seat(/Fila C, lugar 4/))
   await userEvent.click(seat(/Fila G, lugar 1/))
   await userEvent.click(button('Continuar'))
+}
+
+const goToCustomer = async () => {
+  await openCustomer()
+  for (const name of ['Nome', 'E-mail', 'Celular com DDD']) await userEvent.clear(field(name))
 }
 
 const goToReview = async () => {
@@ -99,7 +109,7 @@ describe('dados de quem compra', () => {
   })
 
   it('abre com o foco no título e mostra os lugares e o total', async () => {
-    await goToCustomer()
+    await openCustomer()
     expect(document.activeElement).toBe(title('Seus dados'))
     expect(screen.getByText('C4 e G1')).toBeTruthy()
     expect(total()).toMatch(/R\$\s140/)
@@ -122,6 +132,30 @@ describe('dados de quem compra', () => {
         message,
       )
     }
+  })
+
+  it('limita os caracteres e conta quando o limite está perto', async () => {
+    await goToCustomer()
+    expect(['Nome', 'E-mail', 'Celular com DDD'].map((name) => field(name).maxLength)).toEqual([80, 254, 20])
+
+    await userEvent.click(field('Nome'))
+    await userEvent.paste('r'.repeat(71))
+    expect(screen.queryByText(/de 80/)).toBeNull()
+    await userEvent.paste('r'.repeat(20))
+    expect(field('Nome').value).toHaveLength(80)
+    expect(screen.getByText('80 de 80')).toBeTruthy()
+
+    await userEvent.click(button('Trocar lugares'))
+    await userEvent.click(button('Continuar'))
+    expect(screen.getByText('80 de 80')).toBeTruthy()
+  })
+
+  it('conta o celular já com a máscara', async () => {
+    await goToCustomer()
+    await userEvent.click(field('Celular com DDD'))
+    await userEvent.paste('+55 (11) 91234-5678')
+    expect(field('Celular com DDD').value).toBe('(11) 91234-5678')
+    expect(screen.queryByText(/de 20/)).toBeNull()
   })
 
   it('põe a máscara no celular enquanto a pessoa digita', async () => {
@@ -332,9 +366,10 @@ describe('resultado do pagamento', () => {
     const ticket = screen.getByRole('article', { name: 'Ingresso' })
     for (const text of ['Quarteto Meia-Luz', 'C4 e G1', 'Rita Prado', 'Sala Aurora', 'não vale entrada'])
       expect(ticket.textContent).toContain(text)
+    expect(within(ticket).getByRole('img', { name: 'QR Code do ingresso' })).toBeTruthy()
 
     await userEvent.click(button('Escolher outros lugares'))
-    expect(seat(/Fila C, lugar 4, ocupado/).disabled).toBe(true)
+    expect(seat(/Fila C, lugar 4, já é seu/).disabled).toBe(true)
     expect(total()).toMatch(/R\$\s0/)
   })
 
@@ -357,5 +392,133 @@ describe('resultado do pagamento', () => {
     await userEvent.click(seat(/Fila H, lugar 1/))
     await userEvent.click(button('Continuar'))
     expect(field('Nome').value).toBe('Rita Prado')
+  })
+})
+
+describe('bastidores', () => {
+  const failure = (name: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name })
+
+  it('abre com foco no título e fecha com Esc devolvendo o foco', async () => {
+    render(<App />)
+    await userEvent.click(button('Bastidores'))
+    expect(document.activeElement).toBe(title('Bastidores'))
+    expect(button('Bastidores').getAttribute('aria-expanded')).toBe('true')
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('region', { name: 'Bastidores' })).toBeNull()
+    expect(document.activeElement).toBe(button('Bastidores'))
+  })
+
+  it('fecha com Esc fora do painel sem tirar o foco da poltrona', async () => {
+    render(<App />)
+    await userEvent.click(button('Bastidores'))
+    await userEvent.click(seat(/Fila C, lugar 4/))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('region', { name: 'Bastidores' })).toBeNull()
+    expect(document.activeElement).toBe(seat(/Fila C, lugar 4/))
+  })
+
+  it('provoca a falha escolhida uma vez e mostra as chamadas', async () => {
+    acceptPayments()
+    await goToReview()
+    await userEvent.click(button('Bastidores'))
+    await userEvent.click(failure(/Fora do ar/))
+    await userEvent.click(button('Gerar Pix'))
+    expect((await screen.findByRole('alert', {}, { timeout: 2000 })).textContent).toMatch(/fora do ar/)
+    expect(failure(/Funcionar normalmente/).checked).toBe(true)
+
+    await userEvent.click(button('Tentar de novo'))
+    await screen.findByRole('heading', { name: 'Pague com Pix' })
+    const calls = within(screen.getByRole('list', { name: 'Chamadas à gateway' }))
+    expect(calls.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/Criar pagamento.*criado/),
+      expect.stringMatching(/Criar pagamento.*fora do ar/),
+    ])
+  })
+})
+
+describe('ingressos', () => {
+  const openTickets = () => userEvent.click(screen.getByRole('button', { name: /^Ingressos/ }))
+  const person = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
+  const tickets = () => screen.queryAllByRole('article', { name: 'Ingresso' }).map((item) => item.textContent)
+
+  it('marca no mapa os lugares que a pessoa já comprou', () => {
+    render(<App />)
+    expect(seat(/Fila D, lugar 3, já é seu/).disabled).toBe(true)
+    expect(seat(/Fila A, lugar 2, ocupado/).disabled).toBe(true)
+    expect(screen.getByText('Seu')).toBeTruthy()
+  })
+
+  it('mostra o próximo show com QR Code e o histórico', async () => {
+    render(<App />)
+    await openTickets()
+    expect(document.activeElement).toBe(title('Meus ingressos'))
+    expect(tickets()).toEqual([expect.stringMatching(/Quarteto Meia-Luz.*D3 e D4/)])
+    expect(screen.getAllByRole('img', { name: 'QR Code do ingresso' })).toHaveLength(1)
+    const history = within(screen.getByRole('list', { name: 'Shows que já passaram' }))
+    expect(history.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/Trio Sereno.*novembro de 2026.*R\$\s180/),
+      expect.stringMatching(/Regional da Estação.*setembro de 2026.*R\$\s50/),
+    ])
+  })
+
+  it('explica o que fazer quando a imagem do ingresso falha', async () => {
+    vi.mocked(drawTicket).mockRejectedValueOnce(new Error('sem memória'))
+    render(<App />)
+    await openTickets()
+    expect(screen.queryByRole('button', { name: 'Compartilhar' })).toBeNull()
+    await userEvent.click(button('Baixar ingresso'))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/captura de tela/)
+  })
+
+  it('guarda a compra aprovada junto das outras', async () => {
+    await goToPix()
+    await userEvent.click(button('Aprovar'))
+    await screen.findByRole('heading', { name: 'Lugares garantidos' }, { timeout: 2000 })
+    await openTickets()
+    expect(tickets()).toEqual([expect.stringMatching(/C4 e G1/), expect.stringMatching(/D3 e D4/)])
+
+    await userEvent.click(button('Voltar à compra'))
+    expect(document.activeElement).toBe(title('Lugares garantidos'))
+  })
+
+  it('troca de pessoa e recomeça a compra com os dados dela', async () => {
+    render(<App />)
+    await userEvent.click(seat(/Fila C, lugar 4/))
+    await openTickets()
+    await userEvent.click(person('Caio Menezes'))
+    expect(tickets()).toEqual([expect.stringMatching(/A2 e A3/)])
+
+    await userEvent.click(button('Voltar à compra'))
+    expect(seat(/Fila C, lugar 4/).checked).toBe(false)
+    expect(seat(/Fila A, lugar 2, já é seu/).disabled).toBe(true)
+    expect(seat(/Fila D, lugar 3, ocupado/).disabled).toBe(true)
+    await userEvent.click(seat(/Fila C, lugar 4/))
+    await userEvent.click(button('Continuar'))
+    expect(field('Nome').value).toBe('Caio Menezes')
+    expect(field('Celular com DDD').value).toBe('(21) 98888-1203')
+  })
+
+  it('sem conta, começa sem ingressos e com o formulário vazio', async () => {
+    render(<App />)
+    await openTickets()
+    await userEvent.click(person('Sem conta'))
+    expect(tickets()).toEqual([])
+    expect(screen.getByText(/Nenhum ingresso para este show/)).toBeTruthy()
+
+    await userEvent.click(button('Voltar à compra'))
+    expect(screen.queryByText('Seu')).toBeNull()
+    await userEvent.click(seat(/Fila C, lugar 4/))
+    await userEvent.click(button('Continuar'))
+    expect(field('Nome').value).toBe('')
+  })
+
+  it('não troca de pessoa com o Pix aberto', async () => {
+    await goToPix()
+    await openTickets()
+    expect(person('Caio Menezes').closest('fieldset')?.disabled).toBe(true)
+    expect(screen.getByText(/Termine ou cancele o Pix/)).toBeTruthy()
+    await userEvent.click(button('Voltar à compra'))
+    expect(document.activeElement).toBe(title('Pague com Pix'))
   })
 })

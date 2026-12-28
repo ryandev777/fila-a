@@ -12,6 +12,7 @@ type SeatingScreenProps = {
   concert: Concert
   rows: Row[]
   selection: Selection
+  ownIds: string[]
   onToggle: (seatId: string) => void
   onPreview: (seatId: string) => void
   onContinue: () => void
@@ -22,6 +23,7 @@ export const SeatingScreen = ({
   concert,
   rows,
   selection,
+  ownIds,
   onToggle,
   onPreview,
   onContinue,
@@ -38,11 +40,12 @@ export const SeatingScreen = ({
       <SeatMap
         rows={rows}
         selectedIds={selection.selectedSeats.map((seat) => seat.id)}
+        ownIds={ownIds}
         isFull={selection.isFull}
         onToggle={onToggle}
         onPreview={onPreview}
       />
-      <SeatKey />
+      <SeatKey hasOwnSeats={ownIds.length > 0} />
     </main>
     <SelectionPanel {...selection} onContinue={onContinue} />
   </Screen>

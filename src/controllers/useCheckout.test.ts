@@ -11,9 +11,10 @@ const customer = { name: 'Rita Prado', email: 'rita@exemplo.com', phone: '(11) 9
 
 const create = vi.fn<PaymentGateway['create']>()
 const resolve = vi.fn<PaymentGateway['resolve']>()
+const onApproved = vi.fn()
 
 const renderAtReview = (gateway: PaymentGateway = { create, resolve }) => {
-  const { result } = renderHook(() => useCheckout(gateway))
+  const { result } = renderHook(() => useCheckout(gateway, onApproved))
   act(() => result.current.goTo('customer'))
   act(() => result.current.goTo('review'))
   return result
@@ -47,6 +48,19 @@ describe('controle do checkout', () => {
     expect(checkout.current.state.status).toBe('awaiting')
   })
 
+  it('entrega a compra uma vez, só quando o Pix é aprovado', async () => {
+    const checkout = renderAtReview()
+    await act(() => checkout.current.createPayment(seatIds, customer))
+    resolve.mockResolvedValueOnce('declined')
+    await act(() => checkout.current.resolvePayment('decline'))
+    expect(onApproved).not.toHaveBeenCalled()
+
+    act(() => checkout.current.goTo('review'))
+    await act(() => checkout.current.createPayment(seatIds, customer))
+    await act(() => checkout.current.resolvePayment('approve'))
+    expect(onApproved.mock.calls).toEqual([['payments_1']])
+  })
+
   it('não deixa cancelar enquanto a aprovação está em andamento', async () => {
     const checkout = renderAtReview()
     await act(() => checkout.current.createPayment(seatIds, customer))
@@ -60,7 +74,7 @@ describe('controle do checkout', () => {
 
   it('aceita a próxima ação no instante em que o Pix aparece', async () => {
     const { result } = renderHook(() => {
-      const checkout = useCheckout({ create, resolve })
+      const checkout = useCheckout({ create, resolve }, onApproved)
       const { state, resolvePayment } = checkout
       useLayoutEffect(() => {
         if (state.status === 'awaiting') void resolvePayment('approve')
@@ -72,6 +86,20 @@ describe('controle do checkout', () => {
     await act(() => result.current.createPayment(seatIds, customer))
     expect(resolve).toHaveBeenCalledTimes(1)
     expect(result.current.state.status).toBe('approved')
+  })
+
+  it('não passa de 20 chamadas por minuto à gateway', async () => {
+    create.mockRejectedValue(new GatewayError('unavailable'))
+    const checkout = renderAtReview()
+    for (let attempt = 1; attempt <= 21; attempt++)
+      await act(() => checkout.current.createPayment(seatIds, customer))
+    expect(create).toHaveBeenCalledTimes(20)
+    expect(checkout.current.state).toMatchObject({ status: 'error', kind: 'rateLimit' })
+    expect(checkout.current.cooldownSeconds).toBe(60)
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    await act(() => checkout.current.createPayment(seatIds, customer))
+    expect(create).toHaveBeenCalledTimes(21)
   })
 
   it('usa outra referência em cada tentativa', async () => {

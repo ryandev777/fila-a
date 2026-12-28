@@ -1,20 +1,23 @@
-import type { ComponentProps, Ref } from 'react'
+import type { Ref } from 'react'
+import type { TicketDetails } from '../../models/visitors'
 import { Button } from '../shared/Button'
 import { ScreenTitle } from '../shared/ScreenTitle'
-import { Ticket } from './Ticket'
+import { Ticket, type TicketFile } from './Ticket'
 
-type ApprovedScreenProps = ComponentProps<typeof Ticket> & {
+type ApprovedScreenProps = {
   titleRef: Ref<HTMLHeadingElement>
+  ticket: TicketDetails
+  file: TicketFile
   onStartOver: () => void
 }
 
-export const ApprovedScreen = ({ titleRef, onStartOver, ...ticket }: ApprovedScreenProps) => (
-  <main className="mx-auto flex min-h-stage max-w-3xl flex-col justify-center gap-5 p-5 text-paper">
+export const ApprovedScreen = ({ titleRef, ticket, file, onStartOver }: ApprovedScreenProps) => (
+  <main className="mx-auto flex min-h-stage max-w-3xl flex-col justify-center gap-5 p-5 text-paper xl:group-data-open/shop:mr-8">
     <div>
       <ScreenTitle ref={titleRef}>Lugares garantidos</ScreenTitle>
       <p className="mt-2">Aprovação simulada, nada foi cobrado.</p>
     </div>
-    <Ticket {...ticket} />
+    <Ticket ticket={ticket} file={file} transitionName="stage" />
     <div className="grid md:justify-start">
       <Button onClick={onStartOver}>Escolher outros lugares</Button>
     </div>

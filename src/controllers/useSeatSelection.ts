@@ -12,9 +12,8 @@ import {
 
 const FIRST_PREVIEW_ID = 'C4'
 
-export const useSeatSelection = () => {
+export const useSeatSelection = (boughtIds: string[]) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [boughtIds, setBoughtIds] = useState<string[]>([])
   const [previewId, setPreviewId] = useState(FIRST_PREVIEW_ID)
   const selectedSeats = selectedIds.map(getSeat)
 
@@ -29,10 +28,6 @@ export const useSeatSelection = () => {
     previewSeat: getSeat(previewId),
     toggle: (seatId: string) => setSelectedIds((ids) => toggleSeat(ids, seatId)),
     preview: setPreviewId,
-    startOver: (wereBought: boolean) =>
-      startTransition(() => {
-        if (wereBought) setBoughtIds((ids) => [...ids, ...selectedIds])
-        setSelectedIds([])
-      }),
+    startOver: () => startTransition(() => setSelectedIds([])),
   }
 }

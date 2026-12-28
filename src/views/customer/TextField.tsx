@@ -1,8 +1,11 @@
 import { useId, type ComponentProps } from 'react'
 
-export type TextFieldProps = ComponentProps<'input'> & { error: string | undefined }
+export type TextFieldProps = ComponentProps<'input'> & {
+  counter: string | undefined
+  error: string | undefined
+}
 
-export const TextField = ({ label, error, ...input }: TextFieldProps & { label: string }) => {
+export const TextField = ({ label, counter, error, ...input }: TextFieldProps & { label: string }) => {
   const id = useId()
   const errorId = `${id}-error`
 
@@ -18,9 +21,14 @@ export const TextField = ({ label, error, ...input }: TextFieldProps & { label: 
         aria-describedby={errorId}
         {...input}
       />
-      <p id={errorId} className="mt-2 min-h-5 text-sm font-semibold text-velvet-deep">
-        {error}
-      </p>
+      <div className="mt-2 flex min-h-5 justify-between gap-3 text-sm font-semibold">
+        <p id={errorId} className="text-velvet-deep">
+          {error}
+        </p>
+        <p className="shrink-0" aria-live="polite">
+          {counter}
+        </p>
+      </div>
     </div>
   )
 }

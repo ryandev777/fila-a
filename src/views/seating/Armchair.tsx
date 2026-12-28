@@ -1,4 +1,4 @@
-export type ArmchairState = 'free' | 'chosen' | 'taken' | 'blocked'
+export type ArmchairState = 'free' | 'chosen' | 'taken' | 'mine' | 'blocked'
 
 const looks = {
   free: {
@@ -10,13 +10,20 @@ const looks = {
   blocked: { chair: 'opacity-45', frame: 'fill-velvet-deep', cushion: 'fill-velvet' },
 }
 
-type ArmchairProps = { state: ArmchairState; number?: number }
+const person = 'M0-18a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM-10 11V5Q-10-4 0-4T10 5V11Z'
 
-export const Armchair = ({ state, number }: ArmchairProps) => {
-  if (state === 'taken')
+type ArmchairProps = { state: ArmchairState; number?: number; hasPerson?: boolean }
+
+export const Armchair = ({ state, number, hasPerson = false }: ArmchairProps) => {
+  if (state === 'taken' || state === 'mine')
     return (
-      <svg className="w-full fill-none stroke-room-line" viewBox="-22 -22 44 44" aria-hidden="true">
+      <svg
+        className={`w-full fill-none ${state === 'mine' ? 'stroke-light' : 'stroke-room-line'}`}
+        viewBox="-22 -22 44 44"
+        aria-hidden="true"
+      >
         <path d="M-15-8V10a6 6 0 0 0 6 6H9a6 6 0 0 0 6-6V-8" strokeLinecap="round" strokeWidth="2.5" />
+        {state === 'mine' && <path className="fill-light stroke-none" d={person} />}
       </svg>
     )
 
@@ -36,6 +43,7 @@ export const Armchair = ({ state, number }: ArmchairProps) => {
       <text className="fill-night font-semibold" y="2" fontSize="13" textAnchor="middle">
         {number}
       </text>
+      {hasPerson && <path className="fill-night" d={person} />}
     </svg>
   )
 }

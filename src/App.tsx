@@ -1,10 +1,17 @@
+import { useBackstage } from './controllers/useBackstage'
 import { useCheckout } from './controllers/useCheckout'
 import { useClipboard } from './controllers/useClipboard'
 import { useCustomerForm } from './controllers/useCustomerForm'
 import { useScreenFocus } from './controllers/useScreenFocus'
 import { useSeatSelection } from './controllers/useSeatSelection'
+import { useTicketFile } from './controllers/useTicketFile'
+import { useVisitor } from './controllers/useVisitor'
 import { concert } from './models/concert'
 import { gateway, gatewayMode } from './models/gateway'
+import { MAX_REQUESTS_PER_MINUTE } from './models/requestLimit'
+import type { Visitor } from './models/visitors'
+import { Backstage } from './views/backstage/Backstage'
+import { BackstageToggle } from './views/backstage/BackstageToggle'
 import { CustomerPanel } from './views/customer/CustomerPanel'
 import { PixPanel } from './views/pix/PixPanel'
 import { ApprovedScreen } from './views/result/ApprovedScreen'
@@ -12,27 +19,63 @@ import { ResultPanel } from './views/result/ResultPanel'
 import { ReviewPanel } from './views/review/ReviewPanel'
 import { SeatingScreen } from './views/seating/SeatingScreen'
 import { StageScreen } from './views/seating/StageScreen'
+import { BarButton } from './views/shared/BarButton'
 import { EnvironmentNotice } from './views/shared/EnvironmentNotice'
+import { TicketsScreen } from './views/tickets/TicketsScreen'
 
 export const App = () => {
-  const { state, screen, deadline, cooldownSeconds, goTo, createPayment, resolvePayment } =
-    useCheckout(gateway)
-  const titleRef = useScreenFocus(screen)
-  const { rows, toggle, preview, startOver, lastChosenSeat, ...selection } = useSeatSelection()
-  const { customer, fields, submit } = useCustomerForm(() => goTo('review'))
+  const backstage = useBackstage(gateway)
+  const visitor = useVisitor()
+  const { rows, toggle, preview, startOver, lastChosenSeat, ...selection } = useSeatSelection(
+    visitor.boughtSeatIds,
+  )
+  const selectedIds = selection.selectedSeats.map((seat) => seat.id)
+  const { customer, fields, fill, submit } = useCustomerForm(visitor.contact)
+  const { state, screen, deadline, cooldownSeconds, goTo, createPayment, resolvePayment } = useCheckout(
+    backstage.gateway,
+    (id) => visitor.addPurchase({ id, concert, seatIds: selectedIds, holder: customer?.name ?? '' }),
+  )
+  const titleRef = useScreenFocus(visitor.isOpen ? 'tickets' : screen)
   const payment = 'payment' in state ? state.payment : undefined
   const clipboard = useClipboard(payment?.pixCode)
 
   const { selectedSeats, seatNames, total } = selection
   const order = { titleRef, seatNames, total }
   const failure = 'kind' in state ? state.kind : undefined
+  const isWaiting = state.status === 'creating' || state.status === 'processing'
   const changeSeats = () => goTo('seats')
   const leaveResult = () => {
-    startOver(state.status === 'approved')
+    startOver()
     goTo('seats')
   }
+  const openTickets = () => {
+    backstage.close()
+    visitor.open()
+  }
+  const switchVisitor = ({ id, contact }: Visitor) => {
+    visitor.switchTo(id)
+    fill(contact)
+    leaveResult()
+  }
+  const [newestTicket] = visitor.tickets
+  const ticketFile = useTicketFile()
 
   const renderScreen = () => {
+    if (visitor.isOpen)
+      return (
+        <TicketsScreen
+          titleRef={titleRef}
+          people={visitor.people}
+          visitorId={visitor.visitorId}
+          isLocked={screen === 'pix' || state.status === 'creating'}
+          tickets={visitor.tickets}
+          history={visitor.history}
+          file={ticketFile}
+          onSwitch={switchVisitor}
+          onClose={visitor.close}
+        />
+      )
+
     if (screen === 'seats' || !lastChosenSeat)
       return (
         <SeatingScreen
@@ -40,20 +83,19 @@ export const App = () => {
           concert={concert}
           rows={rows}
           selection={selection}
+          ownIds={visitor.ownSeatIds}
           onToggle={toggle}
           onPreview={preview}
           onContinue={() => goTo('customer')}
         />
       )
 
-    if (state.status === 'approved' && customer)
+    if (state.status === 'approved' && newestTicket)
       return (
         <ApprovedScreen
           titleRef={titleRef}
-          concert={concert}
-          seat={lastChosenSeat}
-          seatNames={seatNames}
-          customerName={customer.name}
+          ticket={newestTicket}
+          file={ticketFile}
           onStartOver={leaveResult}
         />
       )
@@ -63,7 +105,7 @@ export const App = () => {
       <StageScreen
         concertName={concert.name}
         seat={lastChosenSeat}
-        isPlaying={state.status === 'creating' || state.status === 'processing'}
+        isPlaying={isWaiting}
         curtain={isReleased ? 1 : screen === 'pix' ? deadline.elapsed : 0}
       >
         {renderPanel()}
@@ -110,22 +152,51 @@ export const App = () => {
           cooldownSeconds={cooldownSeconds}
           onChangeSeats={changeSeats}
           onChangeCustomer={() => goTo('customer')}
-          onCreatePayment={() =>
-            void createPayment(
-              selectedSeats.map((seat) => seat.id),
-              customer,
-            )
-          }
+          onCreatePayment={() => void createPayment(selectedIds, customer)}
         />
       )
 
-    return <CustomerPanel {...order} fields={fields} onSubmit={submit} onChangeSeats={changeSeats} />
+    return (
+      <CustomerPanel
+        {...order}
+        fields={fields}
+        onSubmit={submit(() => goTo('review'))}
+        onChangeSeats={changeSeats}
+      />
+    )
   }
 
   return (
     <>
-      <EnvironmentNotice mode={gatewayMode} />
-      {renderScreen()}
+      <EnvironmentNotice mode={gatewayMode}>
+        <BarButton aria-current={visitor.isOpen ? 'page' : undefined} onClick={openTickets}>
+          Ingressos
+          {visitor.firstName && <span className="max-md:sr-only"> de {visitor.firstName}</span>}
+        </BarButton>
+        <BackstageToggle
+          toggleRef={backstage.toggleRef}
+          isOpen={backstage.isOpen}
+          failure={backstage.failure}
+          onToggle={backstage.toggle}
+        />
+      </EnvironmentNotice>
+      {backstage.isOpen && (
+        <Backstage
+          panelRef={backstage.panelRef}
+          mode={gatewayMode}
+          rows={rows}
+          selectedIds={selectedIds}
+          isPlaying={isWaiting}
+          failure={backstage.failure}
+          onChoose={backstage.chooseFailure}
+          calls={backstage.calls}
+          maxRequests={MAX_REQUESTS_PER_MINUTE}
+          onClose={backstage.close}
+        />
+      )}
+      <div className="group/shop max-md:data-open:invisible" data-open={backstage.isOpen || undefined}>
+        {renderScreen()}
+      </div>
     </>
   )
 }

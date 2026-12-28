@@ -9,10 +9,18 @@ type StagePosterProps = {
   seat: Seat
   isPlaying?: boolean
   curtain?: number
+  transitionName?: string | undefined
 }
 
-export const StagePoster = ({ className, concertName, seat, isPlaying, curtain }: StagePosterProps) => (
-  <ViewTransition name="stage">
+export const StagePoster = ({
+  className,
+  concertName,
+  seat,
+  isPlaying,
+  curtain,
+  transitionName,
+}: StagePosterProps) => (
+  <ViewTransition name={transitionName}>
     <header className={`@container relative overflow-hidden bg-curtain ${className}`}>
       <div className="absolute inset-x-0 bottom-0 aspect-8/5 *:overflow-visible">
         <StageView seat={seat} isPlaying={isPlaying} curtain={curtain} />
