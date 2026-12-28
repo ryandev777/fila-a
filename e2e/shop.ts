@@ -38,6 +38,7 @@ export const goToReview = async (page: Page, mode: keyof typeof ports) => {
   await goToCustomer(page, mode)
   await page.getByLabel('Nome').fill('Rita Prado')
   await page.getByLabel('E-mail').fill('rita@exemplo.com')
+  await page.getByLabel('Celular com DDD').clear()
   await page.getByLabel('Celular com DDD').pressSequentially('11912345678')
   await button(page, 'Revisar pedido').click()
   await expect(title(page, 'Confira o pedido')).toBeFocused()

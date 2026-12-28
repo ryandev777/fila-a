@@ -132,11 +132,38 @@ test.describe('falhas da gateway, com a rede interceptada', () => {
       return acceptCreation(route)
     })
     await goToReview(page, 'staging')
-    await expect(page.getByText('Ambiente de testes: use dados inventados')).toBeInViewport()
+    await expect(page.getByText('Ambiente de testes')).toBeInViewport()
     await button(page, 'Gerar Pix').dblclick()
     await expect(title(page, 'Pague com Pix')).toBeFocused()
     expect(requests).toEqual(['/gateway-api/payments'])
     expect(headers[0]).not.toHaveProperty('authorization')
+  })
+})
+
+test.describe('bastidores', () => {
+  test('na demonstração, provoca a falha escolhida e mostra a recuperação', async ({ page, isMobile }) => {
+    await goToReview(page, 'mock')
+    await button(page, 'Bastidores').click()
+    await page.getByText('Queda de conexão').click()
+    if (isMobile) await button(page, 'Voltar à loja').click()
+    await button(page, 'Gerar Pix').click()
+    await expect(page.getByRole('alert')).toContainText('Não dá para saber se o Pix foi criado')
+    await button(page, 'Gerar outro Pix').click()
+    await expect(title(page, 'Pague com Pix')).toBeFocused()
+
+    if (isMobile) await button(page, 'Bastidores').click()
+    const calls = page.getByRole('list', { name: 'Chamadas à gateway' }).getByRole('listitem')
+    await expect(calls).toHaveText([/Criar pagamento.*criado/, /Criar pagamento.*queda de conexão/])
+  })
+
+  test('no ambiente de testes, só mostra as chamadas reais', async ({ page }) => {
+    await intercept(page, acceptCreation)
+    await goToPix(page, 'staging')
+    await button(page, 'Bastidores').click()
+    await expect(page.getByRole('radio')).toHaveCount(0)
+    const calls = page.getByRole('region', { name: 'Bastidores' })
+    await expect(calls.getByRole('listitem')).toHaveText([/Criar pagamento.*criado/])
+    await expect(calls).not.toContainText(/Rita|exemplo|payments_/)
   })
 })
 
@@ -159,6 +186,14 @@ test.describe('proxy e cabeçalhos', () => {
       expect(response.status()).toBe(404)
     })
   }
+
+  test('o proxy recusa pedido acima de 4 KB', async ({ request }) => {
+    const response = await request.post(`${shopUrl('staging')}/gateway-api/payments`, {
+      headers: { Origin: shopOrigin },
+      data: { description: 'x'.repeat(5000) },
+    })
+    expect(response.status()).toBe(404)
+  })
 
   test('a página sai com os cabeçalhos do deploy e sem o token', async ({ page }) => {
     const scripts: Promise<string>[] = []
