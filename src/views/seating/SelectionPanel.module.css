@@ -1,0 +1,144 @@
+.panel {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template: 'view names names' auto 'view note total' auto / 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-s);
+  padding: var(--space-s);
+  background: var(--paper);
+}
+
+.panel:focus-visible {
+  outline-offset: -3px;
+}
+
+.brand,
+.seats,
+.distance,
+.total dt {
+  display: none;
+}
+
+.preview {
+  display: contents;
+}
+
+.view {
+  grid-area: view;
+  height: 3.25rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.caption,
+.limit {
+  grid-area: note;
+  font-size: var(--text-s);
+}
+
+.panel[data-full='false'] .limit,
+.panel[data-full='true'] .caption {
+  display: none;
+}
+
+.names {
+  grid-area: names;
+  font-weight: 600;
+}
+
+.total {
+  grid-area: total;
+}
+
+.total dd {
+  font-family: var(--font-display);
+  font-size: var(--text-l);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+}
+
+@media (min-width: 45rem) {
+  .panel {
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-s);
+    height: 100svh;
+    overflow-y: auto;
+    padding: var(--space-m);
+  }
+
+  .brand {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--text-l);
+    font-style: italic;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .preview {
+    display: block;
+  }
+
+  .view {
+    width: 100%;
+    height: auto;
+    max-height: 34svh;
+    aspect-ratio: 8 / 5;
+  }
+
+  .caption {
+    margin-top: var(--space-xs);
+  }
+
+  .panel[data-full] :is(.caption, .limit) {
+    display: block;
+  }
+
+  .distance {
+    display: inline;
+  }
+
+  .seats:not(:empty) + .names {
+    display: none;
+  }
+
+  .seats {
+    display: block;
+    margin-top: auto;
+  }
+
+  .seat,
+  .total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .seat {
+    padding-block: var(--space-xs);
+    border-top: 1px solid var(--mist);
+  }
+
+  .total dt {
+    display: block;
+  }
+
+  .total dd {
+    font-size: var(--text-xl);
+  }
+
+  .panel[data-full='true'] .limit {
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 75rem) {
+  .panel {
+    padding: var(--space-l);
+  }
+}

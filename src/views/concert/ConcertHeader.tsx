@@ -5,8 +5,7 @@ export const ConcertHeader = ({ concert }: { concert: Concert }) => (
   <header className={styles.header}>
     <h1 className={styles.name}>{concert.name}</h1>
     <p>{concert.description}</p>
-    <p>
-      {concert.date}, {concert.venue}
-    </p>
+    <p>{concert.date}</p>
+    <p>{concert.venue}</p>
   </header>
 )

@@ -1,0 +1,95 @@
+import type { ReactNode } from 'react'
+import type { Seat } from '../../models/seating'
+import styles from './StageView.module.css'
+
+const musicians: { x: number; instrument: ReactNode }[] = [
+  {
+    x: -66,
+    instrument: (
+      <>
+        <circle cx="9" r="8" />
+        <circle className={styles.skin} cx="9" r="5" />
+      </>
+    ),
+  },
+  {
+    x: -22,
+    instrument: (
+      <g transform="rotate(-24)">
+        <circle cx="-6" cy="4" r="8" />
+        <circle cx="4" cy="4" r="6" />
+        <path d="M8 2.5H30V5.5H8z" />
+        <circle className={styles.soundHole} cx="-1" cy="4" r="2.5" />
+      </g>
+    ),
+  },
+  { x: 22, instrument: <path d="M1-21l4-1 12 24-6 2z" /> },
+  {
+    x: 66,
+    instrument: (
+      <>
+        <path d="M12-40h3V-6h-3z" />
+        <circle cx="13.5" cy="-2" r="8" />
+        <ellipse cx="13.5" cy="14" rx="12" ry="14" />
+      </>
+    ),
+  },
+]
+
+const curtainFolds = Array.from({ length: 11 }, (_, index) => index * 28 - 28)
+
+const rowsAhead = [
+  { depth: 3, seatWidth: 25, top: 102, className: styles.farRow },
+  { depth: 2, seatWidth: 36, top: 112, className: styles.middleRow },
+  { depth: 1, seatWidth: 47, top: 126, className: styles.nearRow },
+]
+
+const seatColumns = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]
+
+type StageViewProps = { seat: Pick<Seat, 'distanceInMeters' | 'offsetFromCenter'> }
+
+export const StageView = ({ seat: { distanceInMeters: distance, offsetFromCenter: offset } }: StageViewProps) => (
+  <svg className={styles.view} viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect className={styles.curtain} width="240" height="150" />
+    <g className={styles.folds} style={{ transform: `translateX(${offset * -3}px)` }}>
+      {curtainFolds.map((x) => (
+        <rect key={x} x={x} width="11" height="150" />
+      ))}
+    </g>
+    <g
+      className={styles.stage}
+      style={{
+        transform: `translate(${120 - offset * (17 - distance)}px, 70px) skewY(${offset * 1.5}deg) scale(${1.6 - distance * 0.1})`,
+      }}
+    >
+      <path className={styles.floor} d="M-300 24H300V40H-300Z" />
+      <path className={styles.edge} d="M-300 40H300V140H-300Z" />
+      {musicians.map(({ x, instrument }) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <g className={styles.musician}>
+            <circle cy="-25" r="6.5" />
+            <path d="M0-17C8-17 11-12 11-3L13 7Q14 12 9 13L11 30H4L2 15H-2L-4 30H-11L-9 13Q-14 12-13 7L-11-3C-11-12-8-17 0-17Z" />
+          </g>
+          <g className={styles.instrument}>{instrument}</g>
+        </g>
+      ))}
+    </g>
+    {rowsAhead.map(({ depth, seatWidth, top, className }) => (
+      <g
+        key={depth}
+        className={className}
+        style={{ transform: `translate(${120 - offset * 4}px, ${distance > depth + 1 ? top : 160}px)` }}
+      >
+        {seatColumns.map((column) => (
+          <rect
+            key={column}
+            x={(column + (depth % 2) / 2) * seatWidth * 1.12 - seatWidth / 2}
+            width={seatWidth}
+            height="80"
+            rx={seatWidth / 5}
+          />
+        ))}
+      </g>
+    ))}
+  </svg>
+)

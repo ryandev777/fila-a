@@ -1,8 +1,12 @@
+import { useSeatSelection } from './controllers/useSeatSelection'
 import { concert } from './models/concert'
-import { ConcertHeader } from './views/concert/ConcertHeader'
+import { rows } from './models/seating'
+import { SeatingScreen } from './views/seating/SeatingScreen'
 
-export const App = () => (
-  <main>
-    <ConcertHeader concert={concert} />
-  </main>
-)
+export const App = () => {
+  const { toggle, preview, ...selection } = useSeatSelection()
+
+  return (
+    <SeatingScreen concert={concert} rows={rows} selection={selection} onToggle={toggle} onPreview={preview} />
+  )
+}
