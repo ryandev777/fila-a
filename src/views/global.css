@@ -1,0 +1,48 @@
+@font-face {
+  font-family: 'Sansita';
+  src: url('/fonts/sansita-800-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 800;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('/fonts/hanken-grotesk.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--room);
+  color: var(--night);
+  font-family: var(--font-text);
+  font-size: var(--text-m);
+  line-height: 1.4;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--velvet);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

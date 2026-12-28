@@ -1,0 +1,15 @@
+.header {
+  padding: var(--space-l) var(--space-m);
+  color: var(--paper);
+}
+
+.name {
+  margin-bottom: var(--space-s);
+  color: var(--light);
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
