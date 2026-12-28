@@ -1,21 +1,27 @@
+import { formatCents } from './money'
+
 export type Seat = {
   id: string
   row: string
   number: number
   priceCents: number
+  price: string
+  distanceInMeters: number
+  offsetFromCenter: number
   isTaken: boolean
 }
 
 export type Row = {
   letter: string
   priceCents: number
+  price: string
   distanceInMeters: number
   seats: Seat[]
 }
 
 type RowPlan = { letter: string; seatCount: number; priceCents: number; taken: number[] }
 
-const MAX_SEATS = 5
+export const MAX_SEATS = 5
 const FIRST_ROW_DISTANCE = 2
 
 const plan: RowPlan[] = [
@@ -29,17 +35,29 @@ const plan: RowPlan[] = [
   { letter: 'H', seatCount: 5, priceCents: 5000, taken: [] },
 ]
 
-export const rows: Row[] = plan.map(({ letter, seatCount, priceCents, taken }, index) => ({
-  letter,
-  priceCents,
-  distanceInMeters: FIRST_ROW_DISTANCE + index,
-  seats: Array.from({ length: seatCount }, (_, seatIndex) => {
+export const rows: Row[] = plan.map(({ letter, seatCount, priceCents, taken }, rowIndex) => {
+  const shared = { priceCents, price: formatCents(priceCents), distanceInMeters: FIRST_ROW_DISTANCE + rowIndex }
+  const seats = Array.from({ length: seatCount }, (_, seatIndex) => {
     const number = seatIndex + 1
-    return { id: `${letter}${number}`, row: letter, number, priceCents, isTaken: taken.includes(number) }
-  }),
-}))
+    return {
+      ...shared,
+      id: `${letter}${number}`,
+      row: letter,
+      number,
+      offsetFromCenter: seatIndex - (seatCount - 1) / 2,
+      isTaken: taken.includes(number),
+    }
+  })
+  return { ...shared, letter, seats }
+})
 
 const seatsById = new Map(rows.flatMap((row) => row.seats).map((seat) => [seat.id, seat]))
+
+export const getSeat = (seatId: string) => {
+  const seat = seatsById.get(seatId)
+  if (!seat) throw new Error(`O lugar ${seatId} não existe na sala`)
+  return seat
+}
 
 const isAvailable = (seatId: string) => seatsById.get(seatId)?.isTaken === false
 
@@ -50,4 +68,8 @@ export const toggleSeat = (selectedIds: string[], seatId: string) => {
 }
 
 export const calculateTotalCents = (seatIds: string[]) =>
-  seatIds.reduce((total, id) => total + (seatsById.get(id)?.priceCents ?? 0), 0)
+  seatIds.reduce((total, id) => total + getSeat(id).priceCents, 0)
+
+const list = new Intl.ListFormat('pt-BR')
+
+export const describeSeats = (seatIds: string[]) => list.format(seatIds)

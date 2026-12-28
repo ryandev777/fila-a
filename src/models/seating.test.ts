@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateTotalCents, rows, toggleSeat } from './seating'
+import { calculateTotalCents, describeSeats, getSeat, rows, toggleSeat } from './seating'
 
 const seats = rows.flatMap((row) => row.seats)
 
@@ -13,6 +13,16 @@ describe('sala', () => {
     const prices = byDistance.map((row) => row.priceCents)
     expect(prices).toEqual(prices.toSorted((a, b) => b - a))
     expect(new Set(prices)).toEqual(new Set([9000, 7000, 5000]))
+  })
+})
+
+describe('posição do lugar', () => {
+  it('mede a distância do centro em poltronas, para os dois lados', () => {
+    expect(['C1', 'C6', 'D3'].map((id) => getSeat(id).offsetFromCenter)).toEqual([-2.5, 2.5, 0])
+  })
+
+  it('fica a um metro a mais do palco a cada fila', () => {
+    expect(['A1', 'B2', 'H5'].map((id) => getSeat(id).distanceInMeters)).toEqual([2, 3, 9])
   })
 })
 
@@ -51,5 +61,16 @@ describe('total', () => {
 
   it('é zero sem lugar escolhido', () => {
     expect(calculateTotalCents([])).toBe(0)
+  })
+
+  it('falha em vez de cobrar a menos por um lugar que não existe', () => {
+    expect(() => calculateTotalCents(['C4', 'Z9'])).toThrow('Z9')
+  })
+})
+
+describe('nomes dos lugares', () => {
+  it('junta os códigos como se fala', () => {
+    expect(describeSeats(['C4'])).toBe('C4')
+    expect(describeSeats(['C4', 'C5', 'D5'])).toBe('C4, C5 e D5')
   })
 })
