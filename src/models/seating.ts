@@ -61,6 +61,12 @@ export const getSeat = (seatId: string) => {
 
 const isAvailable = (seatId: string) => seatsById.get(seatId)?.isTaken === false
 
+export const isValidSelection = (seatIds: string[]) =>
+  seatIds.length > 0 &&
+  seatIds.length <= MAX_SEATS &&
+  new Set(seatIds).size === seatIds.length &&
+  seatIds.every(isAvailable)
+
 export const toggleSeat = (selectedIds: string[], seatId: string) => {
   if (selectedIds.includes(seatId)) return selectedIds.filter((id) => id !== seatId)
   if (!isAvailable(seatId) || selectedIds.length >= MAX_SEATS) return selectedIds

@@ -5,3 +5,7 @@ const currency = new Intl.NumberFormat('pt-BR', {
 })
 
 export const formatCents = (cents: number) => currency.format(cents / 100)
+
+export const centsToAmount = (cents: number) => cents / 100
+
+export const amountToCents = (amount: number) => Math.round(amount * 100)
