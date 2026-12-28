@@ -1,6 +1,6 @@
 import { outcomeByAction, type PaymentGateway } from '../payment'
 
-const RESPONSE_DELAY_MS = 900
+export const RESPONSE_DELAY_MS = 900
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, RESPONSE_DELAY_MS))
 
