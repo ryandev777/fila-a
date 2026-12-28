@@ -50,6 +50,9 @@ export const ReviewPanel = ({
     <div>
       <p>{concert.date}</p>
       <p>{concert.venue}</p>
+      <p className="text-sm">
+        {concert.address}, {concert.district}, {concert.city}
+      </p>
     </div>
     <div>
       <ul>

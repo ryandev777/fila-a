@@ -42,6 +42,7 @@ describe('compras', () => {
     const ticket = describePurchase(purchase)
     expect(ticket).toMatchObject({ code: 'C16A4829', seatNames: 'C4 e G1', seat: getSeat('G1') })
     expect(ticket.total).toMatch(/R\$\s140/)
+    expect(ticket.seatDetails).toBe('Fila C, lugar 4; fila G, lugar 1')
     expect(ticket.qrCode.split('\n')).toEqual([
       'Fila A, ingresso de demonstração',
       'Quarteto Meia-Luz',

@@ -1,3 +1,4 @@
+import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test as base, type Page } from '@playwright/test'
 
 export const ports = { mock: 4183, staging: 4184 }
@@ -49,3 +50,11 @@ export const goToPix = async (page: Page, mode: keyof typeof ports) => {
   await button(page, 'Gerar Pix').click()
   await expect(title(page, 'Pague com Pix')).toBeFocused()
 }
+
+export const expectAccessible = async (page: Page, screen: string) =>
+  test.step(screen, async () => {
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.target)])).toEqual([])
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })

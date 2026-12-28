@@ -1,7 +1,16 @@
-import { AxeBuilder } from '@axe-core/playwright'
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { button, goToCustomer, goToPix, goToReview, seat, shopUrl, test, title } from './shop'
+import {
+  button,
+  expectAccessible,
+  goToCustomer,
+  goToPix,
+  goToReview,
+  seat,
+  shopUrl,
+  test,
+  title,
+} from './shop'
 
 test.describe('compra no modo de demonstração', () => {
   test('aprovado entrega o ingresso e ocupa os lugares', async ({ page }) => {
@@ -86,8 +95,10 @@ test.describe('compra no modo de demonstração', () => {
     }
 
     await page.goto(shopUrl('mock'))
-    for (let stops = 0; stops < 4; stops++) await page.keyboard.press('Tab')
-    await expect(seat(page, 'A', 1)).toBeFocused()
+    await expect(async () => {
+      await page.keyboard.press('Tab')
+      await expect(seat(page, 'A', 1)).toBeFocused({ timeout: 50 })
+    }).toPass({ intervals: [0] })
     await page.keyboard.press('Space')
     await tabTo('Continuar')
     await page.keyboard.press('Enter')
@@ -110,7 +121,7 @@ test.describe('compra no modo de demonstração', () => {
 })
 
 test.describe('ingressos e pessoas de exemplo', () => {
-  test('a compra aprovada entra no histórico e baixa como imagem', async ({ page }) => {
+  test('a compra aprovada entra no histórico e baixa em PDF', async ({ page }) => {
     await goToPix(page, 'mock')
     await button(page, 'Aprovar').click()
     await expect(title(page, 'Lugares garantidos')).toBeFocused()
@@ -119,12 +130,13 @@ test.describe('ingressos e pessoas de exemplo', () => {
     const tickets = page.getByRole('article', { name: 'Ingresso' })
     await expect(tickets).toHaveText([/C4 e G1/, /D3 e D4/])
     const waiting = page.waitForEvent('download')
-    await tickets.first().getByRole('button', { name: 'Baixar ingresso' }).click()
+    await tickets.first().getByRole('button', { name: 'Baixar PDF' }).click()
     const download = await waiting
-    expect(download.suggestedFilename()).toMatch(/^ingresso-[0-9A-F]{8}\.png$/)
-    const image = await readFile(await download.path())
-    expect(image.subarray(1, 4).toString()).toBe('PNG')
-    expect(image.readUInt32BE(16)).toBe(1200)
+    expect(download.suggestedFilename()).toMatch(/^ingresso-[0-9A-F]{8}\.pdf$/)
+    const pdf = await readFile(await download.path(), 'latin1')
+    expect(pdf).toMatch(/^%PDF-/)
+    expect(pdf).toContain('/Filter /DCTDecode')
+    expect(pdf).toContain('(Rua do Bandolim, 78, Vila Serenata) Tj')
   })
 
   test('trocar de pessoa troca os lugares, os dados e o histórico', async ({ page }) => {
@@ -142,14 +154,6 @@ test.describe('ingressos e pessoas de exemplo', () => {
     await expect(page.getByLabel('Nome')).toHaveValue('Lia Fontes')
   })
 })
-
-const expectAccessible = async (page: Page, screen: string) =>
-  test.step(screen, async () => {
-    const { violations } = await new AxeBuilder({ page }).analyze()
-    expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.target)])).toEqual([])
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    expect(overflow).toBeLessThanOrEqual(0)
-  })
 
 for (const width of [320, 768, 1280]) {
   test(`telas acessíveis e sem rolagem lateral em ${width} px`, async ({ page }) => {

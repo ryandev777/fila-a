@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { calculateTotalCents, describeSeats, getSeat, markAsTaken, rows, toggleSeat } from './seating'
+import {
+  calculateTotalCents,
+  describeRows,
+  describeSeats,
+  getSeat,
+  markAsTaken,
+  rows,
+  toggleSeat,
+} from './seating'
 
 const seats = rows.flatMap((row) => row.seats)
 
@@ -84,4 +92,12 @@ describe('lugares comprados nesta visita', () => {
     )
     expect(taken(markAsTaken(rows, ['C4', 'G1']))).toHaveLength(taken(rows).length + 2)
   })
+})
+
+it.each([
+  [['C4'], 'Fila C, lugar 4'],
+  [['C4', 'C5'], 'Fila C, lugares 4 e 5'],
+  [['G1', 'C5', 'C4'], 'Fila G, lugar 1; fila C, lugares 4 e 5'],
+])('descreve %j por fila', (seatIds, text) => {
+  expect(describeRows(seatIds)).toBe(text)
 })

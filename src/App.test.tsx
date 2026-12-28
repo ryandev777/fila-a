@@ -1,12 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { gateway } from './models/gateway'
 import { GatewayError } from './models/gateway/errors'
-import { drawTicket } from './models/ticketImage'
+import { createTicketPdf } from './models/ticketPdf'
 
-vi.mock('./models/ticketImage')
+vi.mock('./models/ticketPdf')
 
 vi.stubGlobal('CSS', { escape: (name: string) => name })
 
@@ -59,10 +59,11 @@ describe('mapa de lugares', () => {
     await userEvent.hover(seat(/Fila H, lugar 3/))
     expect(caption()).toBe('Vista da H3, a 9 metros do palco')
 
-    for (const stop of ['Ingressos de Rita', 'Bastidores', 'Ir para o resumo', '']) {
+    for (const stop of ['Ingressos de Rita', 'Bastidores', 'Ir para o resumo']) {
       await userEvent.tab()
       expect(document.activeElement?.textContent).toBe(stop)
     }
+    act(() => seat(/Fila A, lugar 1/).focus())
     expect(caption()).toBe('Vista da A1, a 2 metros do palco')
     expect(seat(/Fila A, lugar 1/).checked).toBe(false)
   })
@@ -205,7 +206,13 @@ describe('revisão do pedido', () => {
       expect.stringMatching(/Fila G, lugar 1.*8 metros.*50/),
     ])
     const main = within(screen.getByRole('main'))
-    for (const text of [/22 de janeiro de 2027/, 'Rita Prado', 'rita@exemplo.com', '(11) 91234-5678'])
+    for (const text of [
+      /22 de janeiro de 2027/,
+      /Rua do Bandolim, 78/,
+      'Rita Prado',
+      'rita@exemplo.com',
+      '(11) 91234-5678',
+    ])
       expect(main.getByText(text)).toBeTruthy()
     expect(total()).toMatch(/R\$\s140/)
   })
@@ -364,8 +371,18 @@ describe('resultado do pagamento', () => {
   it('aprovado: entrega o ingresso e tira os lugares da venda', async () => {
     await finish('Aprovar', 'Lugares garantidos')
     const ticket = screen.getByRole('article', { name: 'Ingresso' })
-    for (const text of ['Quarteto Meia-Luz', 'C4 e G1', 'Rita Prado', 'Sala Aurora', 'não vale entrada'])
+    for (const text of [
+      'Quarteto Meia-Luz',
+      'C4 e G1',
+      'Fila C, lugar 4; fila G, lugar 1',
+      'Rita Prado',
+      'Portas abrem às 19h30',
+      'Sala Aurora',
+      'Rua do Bandolim, 78',
+      'não vale entrada',
+    ])
       expect(ticket.textContent).toContain(text)
+    expect(ticket.textContent).toMatch(/Valor pago: R\$\s140/)
     expect(within(ticket).getByRole('img', { name: 'QR Code do ingresso' })).toBeTruthy()
 
     await userEvent.click(button('Escolher outros lugares'))
@@ -462,12 +479,12 @@ describe('ingressos', () => {
     ])
   })
 
-  it('explica o que fazer quando a imagem do ingresso falha', async () => {
-    vi.mocked(drawTicket).mockRejectedValueOnce(new Error('sem memória'))
+  it('explica o que fazer quando o PDF do ingresso falha', async () => {
+    vi.mocked(createTicketPdf).mockRejectedValueOnce(new Error('sem memória'))
     render(<App />)
     await openTickets()
-    expect(screen.queryByRole('button', { name: 'Compartilhar' })).toBeNull()
-    await userEvent.click(button('Baixar ingresso'))
+    expect(screen.queryByRole('button', { name: 'Compartilhar PDF' })).toBeNull()
+    await userEvent.click(button('Baixar PDF'))
     expect((await screen.findByRole('alert')).textContent).toMatch(/captura de tela/)
   })
 

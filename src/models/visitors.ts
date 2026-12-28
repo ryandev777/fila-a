@@ -1,26 +1,34 @@
 import { concert, type Concert } from './concert'
 import type { CustomerFields } from './customer'
 import { formatCents } from './money'
-import { calculateTotalCents, describeSeats, getSeat } from './seating'
+import { calculateTotalCents, describeRows, describeSeats, getSeat } from './seating'
 
 export type Purchase = { id: string; concert: Concert; seatIds: string[]; holder: string }
 
 export type Visitor = { id: string; name: string; contact: CustomerFields; purchases: Purchase[] }
 
-const venue = concert.venue
+const { venue, address, district, city } = concert
 
 const trio: Concert = {
   name: 'Trio Sereno',
   description: 'Valsas para sopros.',
   date: 'Sábado, 14 de novembro de 2026, 20h',
+  doors: 'Portas abrem às 19h',
   venue,
+  address,
+  district,
+  city,
 }
 
 const regional: Concert = {
   name: 'Regional da Estação',
   description: 'Choro de rua, sentado.',
   date: 'Sexta, 18 de setembro de 2026, 20h30',
+  doors: 'Portas abrem às 19h30',
   venue,
+  address,
+  district,
+  city,
 }
 
 export const visitors: Visitor[] = [
@@ -73,6 +81,7 @@ export const describePurchase = ({ id, concert, seatIds, holder }: Purchase) => 
     concert,
     seat: getSeat(seatIds.at(-1) ?? ''),
     seatNames,
+    seatDetails: describeRows(seatIds),
     total: formatCents(calculateTotalCents(seatIds)),
     holder,
     qrCode: [

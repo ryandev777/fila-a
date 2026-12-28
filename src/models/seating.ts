@@ -36,7 +36,11 @@ const plan: RowPlan[] = [
 ]
 
 export const rows: Row[] = plan.map(({ letter, seatCount, priceCents, taken }, rowIndex) => {
-  const shared = { priceCents, price: formatCents(priceCents), distanceInMeters: FIRST_ROW_DISTANCE + rowIndex }
+  const shared = {
+    priceCents,
+    price: formatCents(priceCents),
+    distanceInMeters: FIRST_ROW_DISTANCE + rowIndex,
+  }
   const seats = Array.from({ length: seatCount }, (_, seatIndex) => {
     const number = seatIndex + 1
     return {
@@ -85,3 +89,14 @@ export const calculateTotalCents = (seatIds: string[]) =>
 const list = new Intl.ListFormat('pt-BR')
 
 export const describeSeats = (seatIds: string[]) => list.format(seatIds)
+
+export const describeRows = (seatIds: string[]) => {
+  const seats = seatIds.map(getSeat).sort((a, b) => a.number - b.number)
+  const text = [...new Set(seatIds.map((id) => getSeat(id).row))]
+    .map((row) => {
+      const numbers = seats.filter((seat) => seat.row === row).map((seat) => seat.number)
+      return `fila ${row}, ${numbers.length > 1 ? 'lugares' : 'lugar'} ${list.format(numbers.map(String))}`
+    })
+    .join('; ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
