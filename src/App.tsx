@@ -2,7 +2,10 @@ import { useBackstage } from './controllers/useBackstage'
 import { useCheckout } from './controllers/useCheckout'
 import { useClipboard } from './controllers/useClipboard'
 import { useCustomerForm } from './controllers/useCustomerForm'
+import { useListening } from './controllers/useListening'
+import { useOpening } from './controllers/useOpening'
 import { useScreenFocus } from './controllers/useScreenFocus'
+import { useSeatFinder } from './controllers/useSeatFinder'
 import { useSeatSelection } from './controllers/useSeatSelection'
 import { useTicketFile } from './controllers/useTicketFile'
 import { useVisitor } from './controllers/useVisitor'
@@ -26,9 +29,12 @@ import { TicketsScreen } from './views/tickets/TicketsScreen'
 export const App = () => {
   const backstage = useBackstage(gateway)
   const visitor = useVisitor()
-  const { rows, toggle, preview, startOver, lastChosenSeat, ...selection } = useSeatSelection(
+  const { rows, toggle, choose, preview, startOver, lastChosenSeat, ...selection } = useSeatSelection(
     visitor.boughtSeatIds,
   )
+  const { reset: resetFinder, ...finder } = useSeatFinder(rows, choose)
+  const { stop: stopListening, ...listening } = useListening(selection.previewSeat)
+  const isOpening = useOpening()
   const selectedIds = selection.selectedSeats.map((seat) => seat.id)
   const { customer, fields, fill, submit } = useCustomerForm(visitor.contact)
   const { state, screen, deadline, cooldownSeconds, goTo, createPayment, resolvePayment } = useCheckout(
@@ -46,9 +52,11 @@ export const App = () => {
   const changeSeats = () => goTo('seats')
   const leaveResult = () => {
     startOver()
+    resetFinder()
     goTo('seats')
   }
   const openTickets = () => {
+    stopListening()
     backstage.close()
     visitor.open()
   }
@@ -84,9 +92,15 @@ export const App = () => {
           rows={rows}
           selection={selection}
           ownIds={visitor.ownSeatIds}
+          finder={finder}
+          listening={listening}
+          isOpening={isOpening}
           onToggle={toggle}
           onPreview={preview}
-          onContinue={() => goTo('customer')}
+          onContinue={() => {
+            stopListening()
+            goTo('customer')
+          }}
         />
       )
 

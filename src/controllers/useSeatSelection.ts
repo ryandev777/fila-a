@@ -27,6 +27,10 @@ export const useSeatSelection = (boughtIds: string[]) => {
     isFull: selectedIds.length === MAX_SEATS,
     previewSeat: getSeat(previewId),
     toggle: (seatId: string) => setSelectedIds((ids) => toggleSeat(ids, seatId)),
+    choose: (seatIds: string[]) => {
+      setSelectedIds(seatIds)
+      setPreviewId((id) => seatIds[Math.floor((seatIds.length - 1) / 2)] ?? id)
+    },
     preview: setPreviewId,
     startOver: () => startTransition(() => setSelectedIds([])),
   }

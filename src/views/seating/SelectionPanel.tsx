@@ -14,6 +14,12 @@ export type Selection = {
   previewSeat: Seat
 }
 
+type SelectionPanelProps = Selection & {
+  isPlaying: boolean
+  isOpening: boolean
+  onContinue: () => void
+}
+
 export const SelectionPanel = ({
   selectedSeats,
   seatNames,
@@ -21,8 +27,10 @@ export const SelectionPanel = ({
   maxSeats,
   isFull,
   previewSeat,
+  isPlaying,
+  isOpening,
   onContinue,
-}: Selection & { onContinue: () => void }) => (
+}: SelectionPanelProps) => (
   <aside
     id="resumo"
     className="sticky bottom-0 grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-3 bg-paper p-3 focus-visible:-outline-offset-3 md:top-notice md:flex md:h-stage md:flex-col md:items-stretch md:gap-3 md:overflow-y-auto md:p-5 xl:p-8"
@@ -33,7 +41,7 @@ export const SelectionPanel = ({
     <figure className="contents md:block">
       <ViewTransition name="stage">
         <div className="row-span-2 row-start-1 h-13 overflow-hidden rounded-md md:aspect-8/5 md:h-auto md:max-h-[34svh] md:w-full">
-          <StageView seat={previewSeat} />
+          <StageView seat={previewSeat} isPlaying={isPlaying} isOpening={isOpening} />
         </div>
       </ViewTransition>
       <figcaption className="mt-2 text-sm max-md:hidden">
