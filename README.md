@@ -1,0 +1,298 @@
+# Fila A
+
+Loja de ingressos para um show fictício, com mapa de lugares e pagamento por Pix em ambiente de testes. Antes de pagar, a pessoa vê o palco do ponto de vista de cada poltrona.
+
+Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
+
+![Mapa de lugares, com a vista do palco a partir da poltrona escolhida](docs/mapa.png)
+
+**Objetivo:** mostrar um checkout completo só no front-end, com integração à gateway, validação, tratamento de cada falha e retorno visual de cada resultado.
+
+**Aplicação publicada:** ainda não há.
+
+- [Como executar](#como-executar)
+- [Roteiro rápido de avaliação](#roteiro-rápido-de-avaliação)
+- [Tecnologias](#tecnologias)
+- [Arquitetura](#arquitetura)
+- [Integração com a gateway](#integração-com-a-gateway)
+- [Fluxo de pagamento](#fluxo-de-pagamento)
+- [Erros](#erros)
+- [Segurança](#segurança)
+- [Interface e acessibilidade](#interface-e-acessibilidade)
+- [Testes](#testes)
+- [Limites conhecidos](#limites-conhecidos)
+- [Itens que não se aplicam](#itens-que-não-se-aplicam)
+- [Uso de inteligência artificial](#uso-de-inteligência-artificial)
+
+## Como executar
+
+É preciso ter o Node.js 22.12 ou mais novo.
+
+```bash
+git clone https://github.com/ryandev777/fila-a.git
+cd fila-a
+npm ci
+npm run dev
+```
+
+A loja abre em <http://localhost:5173>, no modo de demonstração. Esse modo não precisa de token nem de configuração.
+
+### Modo de testes, com a gateway real
+
+1. Copie `.env.example` para `.env.local`. O Git ignora esse arquivo.
+2. Preencha:
+
+   ```dotenv
+   VITE_GATEWAY_MODE=staging
+   GATEWAY_TOKEN=seu-token-de-teste
+   ```
+
+3. Rode `npm run dev` de novo.
+
+| Variável            | Valores             | Para que serve                                                                              |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------------------- |
+| `VITE_GATEWAY_MODE` | `mock` ou `staging` | Escolhe a gateway. Sem valor, vale `mock`.                                                  |
+| `GATEWAY_TOKEN`     | token de teste      | Só o `vite.config.ts` lê. Não tem o prefixo `VITE_`, então o Vite não o envia ao navegador. |
+
+Se o modo for `staging` e faltar o token, o servidor não inicia e diz o que preencher. A loja nunca troca de `staging` para `mock` sozinha: um aviso fixo no topo mostra em que modo ela está.
+
+### Outros comandos
+
+| Comando             | O que faz                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run build`     | Gera a versão final em `dist`                                                            |
+| `npm run preview`   | Serve `dist` em <http://localhost:4173>, com os mesmos cabeçalhos de segurança do deploy |
+| `npm run lint`      | Confere o código e as regras entre as camadas                                            |
+| `npm run typecheck` | Confere os tipos                                                                         |
+| `npm test`          | Roda os testes unitários e de componentes                                                |
+| `npm run test:e2e`  | Roda o fluxo completo no navegador                                                       |
+
+## Roteiro rápido de avaliação
+
+1. Passe pelas poltronas: a vista do palco muda conforme a fila e o lado. As marcadas como "Seu" já são da pessoa de exemplo.
+2. Escolha até 5 lugares e continue. Os dados vêm preenchidos; apague algum para ver a validação.
+3. Abra **Bastidores**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
+4. Na tela do Pix, use **Simular retorno da gateway** para aprovar, recusar ou expirar. Cancelar é uma ação de quem compra.
+5. Com o Pix aprovado, baixe o ingresso. Em **Ingressos**, veja o histórico e troque de pessoa.
+
+![Bastidores abertos, com uma falha provocada e a loja contando o tempo para tentar de novo](docs/bastidores.png)
+
+## Tecnologias
+
+| Tecnologia                      | Uso                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| React 19, Vite 8 e TypeScript 6 | Base da aplicação, com TypeScript em modo `strict`                                  |
+| Tailwind CSS 4                  | Estilos, com cores, fontes, espaços e movimento definidos em `src/views/tokens.css` |
+| React Hook Form e Zod           | Formulário e validação das entradas e das respostas da gateway                      |
+| qrcode.react                    | QR Code do Pix e do ingresso                                                        |
+| Vitest e Testing Library        | Testes de regras, hooks e telas                                                     |
+| Playwright e axe-core           | Fluxo completo e acessibilidade no navegador                                        |
+
+Não há biblioteca de componentes. As ilustrações são SVG feitos para o projeto, e as fontes Sansita e Hanken Grotesk ficam no próprio repositório, com suas licenças em `public/fonts`.
+
+## Arquitetura
+
+O projeto segue o MVC, adaptado ao React:
+
+| Camada     | Pasta             | Responsabilidade                                                                                     |
+| ---------- | ----------------- | ---------------------------------------------------------------------------------------------------- |
+| Model      | `src/models`      | Regras de lugares e preços, validação, estados do checkout e clientes da gateway. Não importa React. |
+| View       | `src/views`       | Componentes e estilos. Recebem dados e ações por props e não fazem requisições.                      |
+| Controller | `src/controllers` | Hooks que tratam os eventos, chamam os models e entregam o estado pronto.                            |
+| Composição | `src/App.tsx`     | Liga os controllers às views.                                                                        |
+
+No MVC clássico, o controller costuma escolher e atualizar a view. No React, a tela é uma função do estado, então aqui o controller é um hook que devolve estado e ações, e o `App.tsx` escolhe a tela.
+
+O ESLint garante essas fronteiras: models não importam React nem as outras camadas, controllers não importam views, e views só importam tipos dos models.
+
+```text
+src/
+  models/         regras, tipos, validação e estados
+    gateway/      cliente HTTP, gateway de testes, simulador e tipos de erro
+  controllers/    checkout, lugares, formulário, bastidores, pessoas e ingresso
+  views/          uma pasta por tela, mais shared/
+e2e/              testes do fluxo completo
+public/_headers   cabeçalhos de segurança do deploy
+```
+
+## Integração com a gateway
+
+A gateway escolhida é a [Juntos se Faz](https://www.juntosefaz.com.br/gateway/docs), no ambiente de testes. A loja usa duas operações da API:
+
+- `POST /payments`, para criar o Pix.
+- `POST /payments/:id/approve`, `/decline`, `/cancel` e `/expire`, para simular o retorno.
+
+O código define um contrato, `PaymentGateway`, com duas implementações:
+
+| Modo      | Implementação       | O que acontece                                                                             |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------ |
+| `staging` | `stagingGateway.ts` | Chama a gateway real de testes, pelo proxy de desenvolvimento do Vite                      |
+| `mock`    | `mockGateway.ts`    | Responde no próprio navegador, com o mesmo contrato e o aviso "Demonstração: sem cobrança" |
+
+O código Pix é simulado nos dois modos: nenhum banco o aceita e nada é cobrado. Por isso, o celular que lê o QR Code mostra só o texto do código.
+
+### Por que o navegador não chama a gateway direto
+
+- **A API não aceita outras origens.** Ela não envia cabeçalhos CORS e responde 401 à consulta prévia (`OPTIONS`) que o navegador faz sem token. O navegador bloqueia a chamada.
+- **O token é secreto.** Tudo o que vai para o navegador pode ser lido por qualquer visitante.
+- **Não há SDK JavaScript oficial** nem chave pública na documentação da gateway.
+
+A solução para desenvolvimento é o proxy do Vite:
+
+```text
+navegador
+  > http://localhost:5173/gateway-api/payments
+  > proxy do Vite, que acrescenta o token
+  > https://www.juntosefaz.com.br/gateway/api/v1/payments
+```
+
+O proxy é configuração da ferramenta de desenvolvimento, não um back-end: fica no `vite.config.ts`, só funciona na máquina de quem desenvolve e não faz parte de `dist`. Ele encaminha apenas `POST` para as rotas acima, vindos da própria loja e com até 4 KB, e recusa o resto.
+
+A versão publicada é estática e não tem onde guardar o token. Por isso, ela usa o modo `mock`, identificado na tela, como o desafio orienta para operações que exigem servidor.
+
+### Conferência na gateway real
+
+Em 28/12/2026, com um token de teste e dados inventados, a criação respondeu 201 (`status: pending`, `environment: staging`, `simulated: true`). As ações de aprovar, recusar, cancelar e expirar responderam 200 com o status esperado. As requisições saíram do navegador sem o cabeçalho `Authorization`, e o proxy recusou `/gateway-api/balance` com 404.
+
+Os testes automatizados não dependem da gateway real.
+
+## Fluxo de pagamento
+
+```text
+lugares > dados > revisão > Pix aguardando > resultado
+```
+
+O checkout é um reducer com união discriminada (`src/models/checkout.ts`). Uma transição inválida é ignorada.
+
+| Estado                 | Quando                                          | O que a pessoa pode fazer                                   |
+| ---------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
+| Editando               | Escolha dos lugares, dados e revisão            | Avançar, voltar e corrigir, sem perder o que preencheu      |
+| Criando                | Pedido enviado à gateway                        | Esperar; as outras ações ficam travadas                     |
+| Aguardando             | Pix criado                                      | Copiar o código, ler o QR Code ou cancelar                  |
+| Processando ação       | Retorno simulado em andamento                   | Esperar                                                     |
+| Aprovado               | A gateway respondeu `approved`                  | Baixar ou compartilhar o ingresso e escolher outros lugares |
+| Recusado               | A gateway respondeu `declined`                  | Voltar ao pedido, que continua guardado                     |
+| Cancelado              | A gateway respondeu `cancelled`                 | Escolher lugares de novo                                    |
+| Expirado               | A gateway respondeu `expired` ou acabou o prazo | Escolher lugares de novo                                    |
+| Resultado desconhecido | Sem resposta em 15 segundos ou queda de rede    | Decidir se tenta de novo; nada é repetido sozinho           |
+| Erro                   | Qualquer outra falha                            | Ler o motivo e tentar de novo                               |
+
+A gateway de testes não guarda os pagamentos, e a consulta por id não reflete o que aconteceu com eles. Por isso não há consulta periódica: o estado vem da resposta de cada ação. O prazo de 10 minutos é uma regra da loja, contada no navegador.
+
+### Controle das requisições
+
+- **Uma operação por vez.** A trava é síncrona, então clique duplo, Enter repetido ou cancelar durante a aprovação não geram outra chamada.
+- **Só por ação da pessoa.** Nenhum pagamento parte de um efeito do React.
+- **Sem repetição automática.** Depois de uma falha, quem decide é a pessoa.
+- **Limite de 15 segundos** por chamada, com `AbortController`. Respostas de uma operação anterior são ignoradas.
+- **Uma referência nova por tentativa**, conferida na resposta.
+- **Até 20 chamadas por minuto**, abaixo das 120 que a gateway aceita.
+- **Espera no erro 429.** A loja respeita o `Retry-After`, ou espera 60 segundos quando ele não vem, e mostra a contagem.
+
+## Erros
+
+Cada falha vira um tipo próprio, com título, explicação e próximo passo. Nenhuma mensagem técnica chega à tela.
+
+| Tipo              | Origem                                          | O que a loja faz                                                    |
+| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
+| Validação         | 400, 413, 422 ou dados inválidos antes do envio | Pede para conferir lugares e dados                                  |
+| Autenticação      | 401 ou 403                                      | Avisa que o token falta ou venceu                                   |
+| Limite            | 429 ou limite da própria loja                   | Trava o botão e conta o tempo                                       |
+| Indisponível      | 500, 503 e outros códigos                       | Explica que o problema não é com os dados                           |
+| Rede              | Conexão perdida                                 | Avisa que não dá para saber se o Pix foi criado                     |
+| Tempo esgotado    | 15 segundos sem resposta                        | Avisa que não dá para saber se o Pix foi criado e deixa gerar outro |
+| Resposta inválida | Vazia, sem JSON ou diferente do pedido          | Descarta a resposta e explica                                       |
+
+Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bastidores** provocam cada uma dessas falhas no modo de demonstração e listam as chamadas feitas, sem dados pessoais. No modo de testes, só listam as chamadas.
+
+## Segurança
+
+- **Token fora do navegador:** nenhum arquivo de `src` usa o token, e o Git ignora os arquivos `.env` reais. O build foi conferido e não contém o valor.
+- **Validação nas duas pontas:** o Zod confere o que a pessoa digita e o que a gateway responde, incluindo `reference`, `amount`, `id`, `environment` e `simulated`.
+- **Tamanho limitado:** nome até 80 caracteres, e-mail até 254 e celular até 20.
+- **Preço calculado no model:** o total vem do catálogo, em centavos inteiros, e nunca de um valor lido da tela.
+- **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nada é gravado no navegador nem na URL, e o lint proíbe `localStorage`, `sessionStorage` e `console`.
+- **Sem código externo:** o lint proíbe `eval` e `dangerouslySetInnerHTML`, e a página não carrega scripts nem fontes de terceiros.
+- **Cabeçalhos:** `public/_headers` define uma CSP sem `unsafe-inline` nem `unsafe-eval`, além de `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`. O `npm run preview` e os testes no navegador usam esses mesmos cabeçalhos.
+
+A validação no navegador melhora a experiência, mas não protege uma venda real, porque qualquer pessoa pode alterar o que roda na própria máquina.
+
+### O que mudaria em produção
+
+- Um servidor guardaria o token, calcularia o valor e criaria o pagamento.
+- O resultado viria da gateway para o servidor, por webhook, e não de botões na tela.
+- A reserva dos lugares ficaria no banco de dados, com prazo, para duas pessoas não comprarem a mesma poltrona.
+- As validações e os limites seriam repetidos no servidor.
+- As pessoas entrariam com uma conta de verdade, e o ingresso teria um código verificável na porta.
+
+## Interface e acessibilidade
+
+<img src="docs/ingresso.png" width="300" alt="Ingresso no celular, com a vista da poltrona comprada, os lugares e o QR Code" />
+
+- **O palco é o fio condutor.** A vista da poltrona cresce no checkout, a cortina fecha conforme o prazo do Pix passa e a cena termina no ingresso.
+- **Responsiva a partir de 320 px**, sem rolagem lateral e com o resumo do pedido sempre à vista.
+- **Teclado:** todo o fluxo funciona sem mouse, com foco visível e levado ao título de cada tela ou ao primeiro campo com erro.
+- **Leitores de tela:** campos com rótulo, estados anunciados e poltronas descritas por fila, número e preço.
+- **Movimento:** as animações são desligadas quando o sistema pede menos movimento.
+
+## Testes
+
+```bash
+npm test
+```
+
+Cobre os models (preços, validação, estados, cliente HTTP e tradução dos erros), os controllers (trava de envio, tempo esgotado, resposta atrasada e espera do 429) e as telas.
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Cobre, em desktop e celular:
+
+- os quatro resultados do pagamento;
+- os erros 401, 429 e 500, o tempo esgotado e a queda de rede;
+- o clique duplo, o fim do prazo e as regras do proxy;
+- os Bastidores, a troca de pessoa e o download do ingresso;
+- a compra só com o teclado (desktop) e a acessibilidade das telas em 320, 768 e 1280 px, com o axe.
+
+O primeiro comando baixa o navegador e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token.
+
+## Limites conhecidos
+
+- **A reserva só existe no navegador.** Compras novas e lugares ocupados por elas somem ao recarregar a página.
+- **As pessoas de exemplo são fictícias.** Rita, Caio e Lia, com seus históricos, ficam em `src/models/visitors.ts`. Não há login.
+- **O ingresso é de demonstração.** O QR Code traz os dados do show e um código, sem dados pessoais, e não vale entrada.
+- **"Compartilhar" depende do aparelho.** O botão só aparece quando o navegador aceita enviar imagens. O envio por e-mail a partir da loja exigiria um servidor.
+- **O botão Voltar do navegador sai da loja.** As etapas não têm endereço próprio.
+- **Testada só no Chromium.** Faltam testes no Safari, no Firefox e com leitores de tela reais.
+
+## Itens que não se aplicam
+
+O desafio pede a solução sem back-end, então estes itens da lista de entrega não existem neste projeto:
+
+| Item                            | Situação                                                            |
+| ------------------------------- | ------------------------------------------------------------------- |
+| Configuração de banco de dados  | Não se aplica                                                       |
+| Swagger UI e teste da API local | Não se aplica; a API usada é a da gateway, com documentação própria |
+| Link da API hospedada           | Não se aplica                                                       |
+
+## Uso de inteligência artificial
+
+**Ferramenta:** Claude Code, da Anthropic, com instruções extras para código enxuto, direção visual e testes escritos antes do código.
+
+| Etapa              | O que a IA fez                                                                                   | O que foi decisão do autor                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                        | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos  |
+| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px   | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico e ingresso para baixar |
+| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                        | Regras de segurança e de controle das requisições                                                                            |
+| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor | Quais cenários deviam ser cobertos                                                                                           |
+| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                              | Fez todos os commits e escolheu a Cloudflare para a publicação                                                               |
+
+**Finalidade:** acelerar a implementação e ampliar a cobertura de testes e de casos de falha.
+
+**Validação feita com a ferramenta:** testes automatizados, tipos, lint, axe, leitura dos QR Codes gerados, medição do limite do proxy e busca pelo token no build. Um exemplo do que isso encontrou: na conferência com a gateway real, um clique em "Aprovar" não foi enviado. A investigação mostrou que cliques feitos logo após a abertura do Pix se perdiam; o problema ganhou um teste e foi corrigido.
+
+### Como o código foi revisado pelo autor
+
+> **A preencher pelo autor antes da entrega:** quais partes do código leu, o que testou à mão, em quais aparelhos, e o que mudou por causa disso.
