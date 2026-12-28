@@ -1,5 +1,6 @@
 import type { Seat } from '../../models/seating'
 import { Musicians } from './Musicians'
+import { Roses } from './Roses'
 
 const camera = 'transition-transform duration-camera ease-camera'
 
@@ -20,12 +21,16 @@ type StageViewProps = {
   seat: Pick<Seat, 'distanceInMeters' | 'offsetFromCenter'>
   isPlaying?: boolean | undefined
   curtain?: number | undefined
+  isOpening?: boolean | undefined
+  isBowing?: boolean | undefined
 }
 
 export const StageView = ({
   seat: { distanceInMeters: distance, offsetFromCenter: offset },
   isPlaying = false,
-  curtain,
+  isOpening = false,
+  curtain = isOpening ? 0 : undefined,
+  isBowing = false,
 }: StageViewProps) => {
   const scale = 1.6 - distance * 0.1
   const shift = offset * (17 - distance)
@@ -47,26 +52,28 @@ export const StageView = ({
       >
         <path className="fill-light" d="M-300 24H300V40H-300Z" />
         <path className="fill-night" d="M-300 40H300V140H-300Z" />
-        <Musicians isPlaying={isPlaying} />
+        <Musicians isPlaying={isPlaying} isBowing={isBowing} />
+        {isBowing && <Roses />}
         {curtain !== undefined &&
           [-1, 1].map((side) => (
-            <g
-              key={side}
-              className={camera}
-              style={{ transform: `translateX(${side * (1 - curtain) * openEdge}px) scaleX(${side})` }}
-            >
-              <path className="fill-curtain-front" d="M0-1000H400V34H0Z" />
-              {frontFolds.map((x) => (
-                <rect
-                  key={x}
-                  className="fill-velvet-deep"
-                  x={x}
-                  y={-CURTAIN_ABOVE}
-                  width="8"
-                  height={CURTAIN_ABOVE + 34}
-                />
-              ))}
-              <path className="fill-light-deep" d="M0 29H400V34H0Z" />
+            <g key={side} transform={`scale(${side} 1)`}>
+              <g
+                className={`${camera} ${isOpening ? 'animate-curtain' : ''}`}
+                style={{ transform: `translateX(${(1 - curtain) * openEdge}px)` }}
+              >
+                <path className="fill-curtain-front" d="M0-1000H400V34H0Z" />
+                {frontFolds.map((x) => (
+                  <rect
+                    key={x}
+                    className="fill-velvet-deep"
+                    x={x}
+                    y={-CURTAIN_ABOVE}
+                    width="8"
+                    height={CURTAIN_ABOVE + 34}
+                  />
+                ))}
+                <path className="fill-light-deep" d="M0 29H400V34H0Z" />
+              </g>
             </g>
           ))}
       </g>

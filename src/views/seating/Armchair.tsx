@@ -6,7 +6,11 @@ const looks = {
     frame: 'fill-velvet-deep',
     cushion: 'fill-velvet group-hover:fill-velvet-light',
   },
-  chosen: { chair: 'group-active:scale-92', frame: 'fill-light-deep', cushion: 'fill-light' },
+  chosen: {
+    chair: 'group-active:scale-92',
+    frame: 'fill-light-deep',
+    cushion: 'fill-light origin-[0_10px] animate-unfold',
+  },
   blocked: { chair: 'opacity-45', frame: 'fill-velvet-deep', cushion: 'fill-velvet' },
 }
 
@@ -18,7 +22,7 @@ export const Armchair = ({ state, number, hasPerson = false }: ArmchairProps) =>
   if (state === 'taken' || state === 'mine')
     return (
       <svg
-        className={`w-full fill-none ${state === 'mine' ? 'stroke-light' : 'stroke-room-line'}`}
+        className={`relative w-full fill-none ${state === 'mine' ? 'stroke-light' : 'stroke-room-line'}`}
         viewBox="-22 -22 44 44"
         aria-hidden="true"
       >
@@ -30,7 +34,7 @@ export const Armchair = ({ state, number, hasPerson = false }: ArmchairProps) =>
   const look = looks[state]
   return (
     <svg
-      className={`w-full transition-transform peer-focus-visible:rounded-md peer-focus-visible:outline-3 peer-focus-visible:outline-paper ${look.chair}`}
+      className={`relative w-full transition-transform peer-focus-visible:rounded-md peer-focus-visible:outline-3 peer-focus-visible:outline-paper ${look.chair}`}
       viewBox="-22 -22 44 44"
       aria-hidden="true"
     >

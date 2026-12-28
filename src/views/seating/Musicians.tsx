@@ -34,9 +34,9 @@ const musicians: { x: number; instrument: ReactNode }[] = [
   },
 ]
 
-type MusiciansProps = { isPlaying: boolean; isFromBehind?: boolean }
+type MusiciansProps = { isPlaying: boolean; isBowing?: boolean; isFromBehind?: boolean }
 
-export const Musicians = ({ isPlaying, isFromBehind = false }: MusiciansProps) =>
+export const Musicians = ({ isPlaying, isBowing = false, isFromBehind = false }: MusiciansProps) =>
   musicians.map(({ x, instrument }) => {
     const body = (
       <g key="body" className="fill-night">
@@ -52,8 +52,8 @@ export const Musicians = ({ isPlaying, isFromBehind = false }: MusiciansProps) =
     return (
       <g key={x} transform={`translate(${x} 0)`}>
         <g
-          className={isPlaying ? 'origin-[0_30px] animate-play' : ''}
-          style={{ animationDelay: `${x * 5}ms` }}
+          className={`origin-[0_30px] ${isPlaying ? 'animate-play' : ''} ${isBowing ? 'animate-bow' : ''}`}
+          style={{ animationDelay: isPlaying ? `${x * 5}ms` : undefined }}
         >
           {isFromBehind ? [held, body] : [body, held]}
         </g>
