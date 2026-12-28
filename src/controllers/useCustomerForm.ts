@@ -1,7 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { useForm } from 'react-hook-form'
-import { customerSchema, formatPhone, type Customer, type CustomerFields } from '../models/customer'
+import {
+  customerSchema,
+  formatPhone,
+  maskPhone,
+  type Customer,
+  type CustomerFields,
+} from '../models/customer'
 
 export const useCustomerForm = (onValid: () => void) => {
   const [customer, setCustomer] = useState<Customer>()
@@ -19,8 +25,12 @@ export const useCustomerForm = (onValid: () => void) => {
       email: { ...register('email'), error: errors.email?.message },
       phone: {
         ...register('phone', {
-          onBlur: (event: { target: { value: string } }) =>
-            setValue('phone', formatPhone(event.target.value)),
+          onChange: ({ target }: ChangeEvent<HTMLInputElement>) => {
+            const { masked, caret } = maskPhone(target.value, target.selectionStart ?? Infinity)
+            if (masked === target.value) return
+            setValue('phone', masked)
+            target.setSelectionRange(caret, caret)
+          },
         }),
         error: errors.phone?.message,
       },

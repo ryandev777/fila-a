@@ -31,9 +31,22 @@ describe('dados de quem compra', () => {
     expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([field])
   })
 
-  it('formata o celular só quando o número está completo', () => {
-    expect(formatPhone('11912345678')).toBe('(11) 91234-5678')
-    expect(formatPhone('+55 11 91234-5678')).toBe('(11) 91234-5678')
-    expect(formatPhone('1191')).toBe('1191')
+  it.each([
+    ['', ''],
+    ['(', ''],
+    ['abc', ''],
+    ['+', '+'],
+    ['1', '(1'],
+    ['11', '(11'],
+    ['(11) ', '(11'],
+    ['(119', '(11) 9'],
+    ['(11) 912345', '(11) 91234-5'],
+    ['11912345678', '(11) 91234-5678'],
+    ['(11) 91234-56789', '(11) 91234-5678'],
+    ['11 celular 9', '(11) 9'],
+    ['+55 11 9123456', '+55 11 9123456'],
+    ['+55 11 91234-5678', '(11) 91234-5678'],
+  ])('põe a máscara do celular em "%s"', (typed, masked) => {
+    expect(formatPhone(typed)).toBe(masked)
   })
 })
