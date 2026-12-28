@@ -10,7 +10,7 @@ Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
 
 **Objetivo:** mostrar um checkout completo só no front-end, com integração à gateway, validação, tratamento de cada falha e retorno visual de cada resultado.
 
-**Aplicação publicada:** ainda não há.
+**Aplicação publicada:** <https://fila-a.pages.dev>, no modo de demonstração.
 
 - [Como executar](#como-executar)
 - [Roteiro rápido de avaliação](#roteiro-rápido-de-avaliação)
@@ -68,6 +68,15 @@ Se o modo for `staging` e faltar o token, o servidor não inicia e diz o que pre
 | `npm run typecheck` | Confere os tipos                                                                         |
 | `npm test`          | Roda os testes unitários e de componentes                                                |
 | `npm run test:e2e`  | Roda o fluxo completo no navegador                                                       |
+
+### Publicação
+
+A loja está no Cloudflare Pages, que hospeda só os arquivos de `dist`. O envio é manual: um `git push` não atualiza o site. Antes do build, o `.env.local` precisa estar com `VITE_GATEWAY_MODE=mock`, porque o site publicado não tem o proxy.
+
+```bash
+npm run build
+npx wrangler pages deploy dist --project-name fila-a --branch main
+```
 
 ## Roteiro rápido de avaliação
 
