@@ -37,12 +37,6 @@ export const SeatingScreen = ({
   onContinue,
 }: SeatingScreenProps) => (
   <Screen>
-    <a
-      className="absolute top-3 left-3 z-20 bg-light px-5 py-3 font-semibold text-night underline not-focus:-translate-y-[200%]"
-      href="#resumo"
-    >
-      Ir para o resumo
-    </a>
     <main
       className={`@container grid grow content-start gap-5 overflow-clip pb-8 transition-colors duration-camera xl:grid-cols-[minmax(15rem,1fr)_auto] xl:grid-rows-[auto_1fr_auto] xl:gap-y-8 xl:p-8 ${listening.isPlaying ? 'bg-night' : 'bg-room'}`}
     >

@@ -59,7 +59,7 @@ describe('mapa de lugares', () => {
     await userEvent.hover(seat(/Fila H, lugar 3/))
     expect(caption()).toBe('Vista da H3, a 9 metros do palco')
 
-    for (const stop of ['Ingressos de Rita', 'Bastidores', 'Ir para o resumo']) {
+    for (const stop of ['Ingressos de Rita', 'Bastidores']) {
       await userEvent.tab()
       expect(document.activeElement?.textContent).toBe(stop)
     }

@@ -62,6 +62,17 @@ test.describe('lugares juntos', () => {
     await button(page, 'Continuar').click()
     await expect(title(page, 'Seus dados')).toBeFocused()
   })
+
+  test('com o teclado, pula o mapa e chega em Continuar', async ({ page }) => {
+    await page.goto(shopUrl('mock'))
+    await people(page, 3).press('Space')
+    await page.getByRole('slider', { name: 'Gastar até' }).press('Tab')
+    await expect(page.getByRole('link', { name: 'Pular o mapa' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('complementary', { name: 'Resumo do pedido' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(button(page, 'Continuar')).toBeFocused()
+  })
 })
 
 for (const width of [320, 768, 1280]) {

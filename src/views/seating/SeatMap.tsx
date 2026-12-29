@@ -49,6 +49,12 @@ export const SeatMap = ({
       role="group"
       aria-label="Mapa de lugares"
     >
+      <a
+        className="absolute inset-0 z-20 col-start-2 col-end-3 row-start-1 row-end-2 grid place-content-center rounded-b-[50%_65%] bg-night font-semibold text-light underline underline-offset-4 not-focus:sr-only"
+        href="#resumo"
+      >
+        Pular o mapa
+      </a>
       {listening.isPlaying && (
         <div className="absolute inset-0 -z-1 overflow-clip mask-x-from-75% mask-x-to-100% motion-reduce:hidden">
           {RIPPLES_MS.map((delay) => (
