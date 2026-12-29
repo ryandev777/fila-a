@@ -1,17 +1,25 @@
-import { startTransition, useEffect, useLayoutEffect, useReducer, useRef } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import {
   canCreate,
   checkoutReducer,
+  depthOf,
   initialCheckout,
   openPaymentOf,
   screenOf,
+  stepBefore,
   type CheckoutEvent,
   type Step,
 } from '../models/checkout'
 import type { CustomerFields } from '../models/customer'
 import { describeDeadline, PAYMENT_SECONDS } from '../models/deadline'
 import { GatewayError } from '../models/gateway/errors'
-import { createReference, preparePayment, type PaymentAction, type PaymentGateway } from '../models/payment'
+import {
+  createReference,
+  preparePayment,
+  type Payment,
+  type PaymentAction,
+  type PaymentGateway,
+} from '../models/payment'
 import { admitRequest } from '../models/requestLimit'
 import { useCountdown } from './useCountdown'
 
@@ -19,6 +27,7 @@ export const useCheckout = (gateway: PaymentGateway, onApproved: (paymentId: str
   const [state, dispatch] = useReducer(checkoutReducer, initialCheckout)
   const cooldown = useCountdown()
   const deadline = useCountdown()
+  const [heldPayment, setHeldPayment] = useState<Payment>()
   const isLocked = useRef(false)
   const sentAt = useRef<number[]>([])
 
@@ -46,12 +55,23 @@ export const useCheckout = (gateway: PaymentGateway, onApproved: (paymentId: str
     }
   }
 
+  const goTo = (step: Step) => startTransition(() => dispatch({ type: 'goTo', step }))
+
   return {
     state,
     screen: screenOf(state),
+    depth: depthOf(state),
+    isPixHeld: heldPayment !== undefined && heldPayment === openPaymentOf(state),
     cooldownSeconds: cooldown.seconds,
     deadline: describeDeadline(deadline.seconds),
-    goTo: (step: Step) => startTransition(() => dispatch({ type: 'goTo', step })),
+    goTo,
+
+    goBack: () => {
+      const step = stepBefore(state)
+      if (step) goTo(step)
+      else setHeldPayment(openPaymentOf(state))
+      return step !== undefined
+    },
 
     createPayment: async (seatIds: string[], customer: CustomerFields) => {
       if (!canCreate(state)) return

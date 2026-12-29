@@ -81,6 +81,48 @@ test.describe('compra no modo de demonstração', () => {
     await expect(phone).toHaveValue('(11) 9123')
   })
 
+  test('o Voltar do navegador anda uma etapa por vez e não perde o pedido', async ({ page }) => {
+    await goToReview(page, 'mock')
+    await page.goBack()
+    await expect(title(page, 'Seus dados')).toBeFocused()
+    await expect(page.getByLabel('E-mail')).toHaveValue('rita@exemplo.com')
+    await page.goBack()
+    await expect(title(page, 'Quarteto Meia-Luz')).toBeFocused()
+    await expect(seat(page, 'C', 4)).toBeChecked()
+
+    await button(page, 'Continuar').click()
+    await expect(title(page, 'Seus dados')).toBeFocused()
+    await button(page, 'Ingressos de Rita').click()
+    await expect(title(page, 'Meus ingressos')).toBeFocused()
+    await page.goBack()
+    await expect(title(page, 'Seus dados')).toBeFocused()
+
+    await button(page, 'Bastidores').click()
+    await expect(title(page, 'Bastidores')).toBeVisible()
+    await page.goBack()
+    await expect(title(page, 'Bastidores')).toBeHidden()
+    await expect(title(page, 'Seus dados')).toBeVisible()
+    await button(page, 'Trocar lugares').click()
+    await expect(title(page, 'Quarteto Meia-Luz')).toBeFocused()
+    await expect.poll(() => page.evaluate(() => history.state)).toBeNull()
+  })
+
+  test('o Voltar não abandona um Pix aberto e, depois do resultado, leva ao mapa', async ({ page }) => {
+    await goToPix(page, 'mock')
+    for (let press = 1; press <= 2; press++) {
+      await page.goBack()
+      await expect(page.getByRole('alert')).toHaveText(/O Pix continua aberto/)
+      await expect(title(page, 'Pague com Pix')).toBeVisible()
+    }
+    await button(page, 'Aprovar').click()
+    await expect(title(page, 'Lugares garantidos')).toBeFocused()
+    await page.goBack()
+    await expect(title(page, 'Quarteto Meia-Luz')).toBeFocused()
+    await expect(seat(page, 'C', 4)).toBeDisabled()
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => history.state)).toBeNull()
+  })
+
   test('funciona só com o teclado', async ({ page, isMobile }) => {
     test.skip(isMobile, 'O celular não tem teclado físico')
     const tabTo = async (name: string) => {

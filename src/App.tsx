@@ -1,3 +1,4 @@
+import { useBackButton } from './controllers/useBackButton'
 import { useBackstage } from './controllers/useBackstage'
 import { useCheckout } from './controllers/useCheckout'
 import { useClipboard } from './controllers/useClipboard'
@@ -37,10 +38,10 @@ export const App = () => {
   const isOpening = useOpening()
   const selectedIds = selection.selectedSeats.map((seat) => seat.id)
   const { customer, fields, fill, submit } = useCustomerForm(visitor.contact)
-  const { state, screen, deadline, cooldownSeconds, goTo, createPayment, resolvePayment } = useCheckout(
-    backstage.gateway,
-    (id) => visitor.addPurchase({ id, concert, seatIds: selectedIds, holder: customer?.name ?? '' }),
+  const checkout = useCheckout(backstage.gateway, (id) =>
+    visitor.addPurchase({ id, concert, seatIds: selectedIds, holder: customer?.name ?? '' }),
   )
+  const { state, screen, deadline, cooldownSeconds, goTo, createPayment, resolvePayment } = checkout
   const titleRef = useScreenFocus(visitor.isOpen ? 'tickets' : screen)
   const payment = 'payment' in state ? state.payment : undefined
   const clipboard = useClipboard(payment?.pixCode)
@@ -48,6 +49,7 @@ export const App = () => {
   const { selectedSeats, seatNames, total } = selection
   const order = { titleRef, seatNames, total }
   const failure = 'kind' in state ? state.kind : undefined
+  const isReleased = state.status === 'cancelled' || state.status === 'expired'
   const isWaiting = state.status === 'creating' || state.status === 'processing'
   const changeSeats = () => goTo('seats')
   const leaveResult = () => {
@@ -65,6 +67,15 @@ export const App = () => {
     fill(contact)
     leaveResult()
   }
+  const goBack = () => {
+    if (backstage.isOpen) backstage.close()
+    else if (visitor.isOpen) visitor.close()
+    else if (isReleased || state.status === 'approved') leaveResult()
+    else return checkout.goBack()
+    return true
+  }
+  useBackButton(checkout.depth + Number(visitor.isOpen) + Number(backstage.isOpen), goBack)
+
   const [newestTicket] = visitor.tickets
   const ticketFile = useTicketFile()
 
@@ -114,7 +125,6 @@ export const App = () => {
         />
       )
 
-    const isReleased = state.status === 'cancelled' || state.status === 'expired'
     return (
       <StageScreen
         concertName={concert.name}
@@ -148,6 +158,7 @@ export const App = () => {
           copyStatus={clipboard.status}
           isProcessing={state.status === 'processing'}
           failure={failure}
+          isHeld={checkout.isPixHeld}
           cooldownSeconds={cooldownSeconds}
           onCopy={() => void clipboard.copy()}
           onResolve={(action) => void resolvePayment(action)}

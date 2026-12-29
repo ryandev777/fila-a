@@ -42,6 +42,22 @@ export const screenOf = (state: CheckoutState) => {
   }
 }
 
+const depths = { seats: 0, customer: 1, review: 2, pix: 3, result: 3 }
+
+export const depthOf = (state: CheckoutState) => depths[screenOf(state)]
+
+export const stepBefore = (state: CheckoutState): Step | undefined => {
+  switch (state.status) {
+    case 'editing':
+      return state.step === 'review' ? 'customer' : 'seats'
+    case 'unknown':
+    case 'error':
+      return state.payment ? undefined : 'customer'
+    case 'declined':
+      return 'review'
+  }
+}
+
 export const canCreate = (state: CheckoutState) =>
   screenOf(state) === 'review' && state.status !== 'creating'
 

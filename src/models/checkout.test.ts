@@ -3,8 +3,10 @@ import {
   checkoutReducer,
   initialCheckout,
   screenOf,
+  stepBefore,
   type CheckoutEvent,
   type CheckoutState,
+  type Step,
 } from './checkout'
 import type { Payment } from './payment'
 
@@ -16,6 +18,22 @@ const cancelling: CheckoutState = { status: 'processing', payment, action: 'canc
 const failedAction: CheckoutState = { status: 'error', kind: 'unavailable', payment }
 
 const run = (state: CheckoutState, ...events: CheckoutEvent[]) => events.reduce(checkoutReducer, state)
+
+describe('etapa anterior', () => {
+  it.each<[string, CheckoutState, Step | undefined]>([
+    ['dados', { status: 'editing', step: 'customer' }, 'seats'],
+    ['revisão', review, 'customer'],
+    ['criação que falhou', { status: 'error', kind: 'unavailable' }, 'customer'],
+    ['criação sem resposta', { status: 'unknown', kind: 'timeout' }, 'customer'],
+    ['Pix recusado', { status: 'declined', payment }, 'review'],
+    ['criação em andamento', creating, undefined],
+    ['Pix aberto', awaiting, undefined],
+    ['Pix aberto depois de uma falha', failedAction, undefined],
+    ['ação em andamento', cancelling, undefined],
+  ])('de %s', (_, state, expected) => {
+    expect(stepBefore(state)).toBe(expected)
+  })
+})
 
 describe('estados do checkout', () => {
   it('percorre lugares, dados, revisão, Pix e resultado', () => {

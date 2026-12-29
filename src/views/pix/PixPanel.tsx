@@ -19,6 +19,7 @@ type PixPanelProps = {
   copyStatus: 'copied' | 'failed' | undefined
   isProcessing: boolean
   failure: GatewayErrorKind | undefined
+  isHeld: boolean
   cooldownSeconds: number
   onCopy: () => void
   onResolve: (action: PaymentAction) => void
@@ -33,6 +34,7 @@ export const PixPanel = ({
   copyStatus,
   isProcessing,
   failure,
+  isHeld,
   cooldownSeconds,
   onCopy,
   onResolve,
@@ -74,7 +76,17 @@ export const PixPanel = ({
     <OrderFooter
       label={seatNames}
       total={total}
-      notice={failure && <FailureNotice kind={failure} isPixOpen />}
+      notice={
+        failure ? (
+          <FailureNotice kind={failure} isPixOpen />
+        ) : (
+          isHeld && (
+            <p role="alert" className="basis-full rounded-md bg-light p-3 text-sm font-semibold">
+              O Pix continua aberto. Para sair, cancele e libere os lugares.
+            </p>
+          )
+        )
+      }
     >
       <Button onClick={onCopy}>{copyStatus === 'copied' ? 'Código copiado' : 'Copiar código'}</Button>
     </OrderFooter>
