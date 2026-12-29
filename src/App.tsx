@@ -1,24 +1,11 @@
 import { useAppUpdate } from './controllers/useAppUpdate'
-import { useBackButton } from './controllers/useBackButton'
-import { useBackstage } from './controllers/useBackstage'
-import { useCheckout } from './controllers/useCheckout'
-import { useClipboard } from './controllers/useClipboard'
 import { useConnection } from './controllers/useConnection'
-import { useCustomerForm } from './controllers/useCustomerForm'
 import { useInstall } from './controllers/useInstall'
-import { useInvite } from './controllers/useInvite'
-import { useListening } from './controllers/useListening'
-import { useOpening } from './controllers/useOpening'
-import { useScreenFocus } from './controllers/useScreenFocus'
-import { useSeatFinder } from './controllers/useSeatFinder'
-import { useSeatSelection } from './controllers/useSeatSelection'
-import { useSeatView } from './controllers/useSeatView'
+import { useShop } from './controllers/useShop'
 import { useTicketFile } from './controllers/useTicketFile'
-import { useVisitor } from './controllers/useVisitor'
 import { concert } from './models/concert'
-import { gateway, gatewayMode } from './models/gateway'
+import { gatewayMode } from './models/gateway'
 import { MAX_REQUESTS_PER_MINUTE } from './models/requestLimit'
-import type { Visitor } from './models/visitors'
 import { Backstage } from './views/backstage/Backstage'
 import { BackstageToggle } from './views/backstage/BackstageToggle'
 import { CustomerPanel } from './views/customer/CustomerPanel'
@@ -37,67 +24,17 @@ export const App = () => {
   const connection = useConnection()
   const update = useAppUpdate()
   const install = useInstall()
-  const backstage = useBackstage(gateway)
-  const { received: invite, ...inviter } = useInvite()
-  const visitor = useVisitor(invite)
-  const { rows, toggle, choose, preview, startOver, lastChosenSeat, ...selection } = useSeatSelection(
-    visitor.takenSeatIds,
-    invite?.seatId,
-  )
-  const { reset: resetFinder, ...finder } = useSeatFinder(rows, choose)
-  const { stop: stopListening, ...listening } = useListening(selection.previewSeat)
-  const isOpening = useOpening()
-  const selectedIds = selection.selectedSeats.map((seat) => seat.id)
-  const { customer, fields, fill, submit } = useCustomerForm(visitor.contact)
-  const checkout = useCheckout(backstage.gateway, (id) =>
-    visitor.addPurchase({ id, concert, seatIds: selectedIds, holder: customer?.name ?? '' }),
-  )
-  const { state, screen, deadline, cooldownSeconds, goTo, createPayment, resolvePayment } = checkout
-  const titleRef = useScreenFocus(visitor.isOpen ? 'tickets' : screen)
-  const payment = 'payment' in state ? state.payment : undefined
-  const clipboard = useClipboard(payment?.pixCode)
+  const ticketFile = useTicketFile()
+  const shop = useShop()
 
-  const seatView = useSeatView({
-    rows,
-    seat: (screen !== 'seats' && lastChosenSeat) || selection.previewSeat,
-    marks: { selectedIds, ownIds: visitor.ownSeatIds, hostIds: invite?.hostIds ?? [] },
-    isReady: !isOpening,
-  })
-
+  const { backstage, visitor, invite, inviter, selection, lastChosenSeat, seatView, checkout } = shop
+  const { state, screen, deadline, cooldownSeconds, goTo } = checkout
+  const { titleRef, rows, customer, payment, clipboard, isWaiting, leaveResult } = shop
   const { selectedSeats, seatNames, total } = selection
   const order = { titleRef, seatNames, total }
   const failure = 'kind' in state ? state.kind : undefined
-  const isReleased = state.status === 'cancelled' || state.status === 'expired'
-  const isWaiting = state.status === 'creating' || state.status === 'processing'
-  const changeSeats = () => goTo('seats')
-  const leaveResult = () => {
-    startOver()
-    resetFinder()
-    goTo('seats')
-  }
-  const openTickets = () => {
-    stopListening()
-    backstage.close()
-    visitor.open()
-  }
-  const switchVisitor = ({ id, contact }: Visitor) => {
-    visitor.switchTo(id)
-    fill(contact)
-    leaveResult()
-  }
-  const goBack = () => {
-    if (seatView.isOpen) seatView.close()
-    else if (backstage.isOpen) backstage.close()
-    else if (visitor.isOpen) visitor.close()
-    else if (isReleased || state.status === 'approved') leaveResult()
-    else return checkout.goBack()
-    return true
-  }
-  const layers = [visitor.isOpen, backstage.isOpen, seatView.isOpen].filter(Boolean).length
-  useBackButton(checkout.depth + layers, goBack)
-
   const [newestTicket] = visitor.tickets
-  const ticketFile = useTicketFile()
+  const changeSeats = () => goTo('seats')
 
   const renderScreen = () => {
     if (visitor.isOpen)
@@ -111,7 +48,7 @@ export const App = () => {
           history={visitor.history}
           file={ticketFile}
           inviter={inviter}
-          onSwitch={switchVisitor}
+          onSwitch={shop.switchVisitor}
           onClose={visitor.close}
         />
       )
@@ -126,17 +63,14 @@ export const App = () => {
           ownIds={visitor.ownSeatIds}
           invite={invite}
           isInviteOpen={!!invite && !visitor.takenSeatIds.includes(invite.seatId)}
-          finder={finder}
+          finder={shop.finder}
           view={seatView}
-          listening={listening}
+          listening={shop.listening}
           install={install}
-          isOpening={isOpening}
-          onToggle={toggle}
-          onPreview={preview}
-          onContinue={() => {
-            stopListening()
-            goTo('customer')
-          }}
+          isOpening={shop.isOpening}
+          onToggle={shop.toggleSeat}
+          onPreview={shop.previewSeat}
+          onContinue={shop.confirmSeats}
         />
       )
 
@@ -157,7 +91,7 @@ export const App = () => {
         seat={lastChosenSeat}
         theater={seatView.inlineTheater}
         isPlaying={isWaiting}
-        curtain={isReleased ? 1 : screen === 'pix' ? deadline.elapsed : 0}
+        curtain={shop.isReleased ? 1 : screen === 'pix' ? deadline.elapsed : 0}
       >
         {renderPanel()}
       </StageScreen>
@@ -188,7 +122,7 @@ export const App = () => {
           isHeld={checkout.isPixHeld}
           cooldownSeconds={cooldownSeconds}
           onCopy={() => void clipboard.copy()}
-          onResolve={(action) => void resolvePayment(action)}
+          onResolve={(action) => void checkout.resolvePayment(action)}
         />
       )
 
@@ -204,15 +138,15 @@ export const App = () => {
           cooldownSeconds={cooldownSeconds}
           onChangeSeats={changeSeats}
           onChangeCustomer={() => goTo('customer')}
-          onCreatePayment={() => void createPayment(selectedIds, customer)}
+          onCreatePayment={shop.createPayment}
         />
       )
 
     return (
       <CustomerPanel
         {...order}
-        fields={fields}
-        onSubmit={submit(() => goTo('review'))}
+        fields={shop.fields}
+        onSubmit={shop.confirmCustomer}
         onChangeSeats={changeSeats}
       />
     )
@@ -230,7 +164,7 @@ export const App = () => {
           />
         }
       >
-        <BarButton aria-current={visitor.isOpen ? 'page' : undefined} onClick={openTickets}>
+        <BarButton aria-current={visitor.isOpen ? 'page' : undefined} onClick={shop.openTickets}>
           Ingressos
           {visitor.firstName && <span className="max-md:sr-only"> de {visitor.firstName}</span>}
         </BarButton>
@@ -246,7 +180,7 @@ export const App = () => {
           panelRef={backstage.panelRef}
           mode={gatewayMode}
           rows={rows}
-          selectedIds={selectedIds}
+          selectedIds={shop.selectedIds}
           isPlaying={isWaiting}
           failure={backstage.failure}
           onChoose={backstage.chooseFailure}
