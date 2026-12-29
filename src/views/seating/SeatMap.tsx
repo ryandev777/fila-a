@@ -7,6 +7,7 @@ type SeatMapProps = {
   rows: Row[]
   selectedIds: string[]
   ownIds: string[]
+  invitedId: string | undefined
   hostIds: string[]
   isFull: boolean
   previewId: string
@@ -23,10 +24,13 @@ const curve = (offset: number) => ({
   transform: `translateY(calc(var(--seat) * ${offset ** 2 * -0.052})) rotate(${offset * -4.6}deg)`,
 })
 
+const bringIntoView = (seat: HTMLElement | null) => seat?.scrollIntoView({ block: 'nearest' })
+
 export const SeatMap = ({
   rows,
   selectedIds,
   ownIds,
+  invitedId,
   hostIds,
   isFull,
   previewId,
@@ -90,6 +94,7 @@ export const SeatMap = ({
             {row.seats.map((seat) => (
               <label
                 key={seat.id}
+                ref={seat.id === invitedId ? bringIntoView : undefined}
                 className="group relative size-(--seat)"
                 style={curve(seat.offsetFromCenter)}
                 onPointerEnter={() => !seat.isTaken && onPreview(seat.id)}

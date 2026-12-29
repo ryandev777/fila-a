@@ -70,6 +70,7 @@ export const SeatingScreen = ({
         rows={rows}
         selectedIds={selection.selectedSeats.map((seat) => seat.id)}
         ownIds={ownIds}
+        invitedId={isInviteOpen ? invite?.seatId : undefined}
         hostIds={invite?.hostIds ?? []}
         isFull={selection.isFull}
         previewId={selection.previewSeat.id}
