@@ -22,6 +22,7 @@ Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
 - [Segurança](#segurança)
 - [Interface e acessibilidade](#interface-e-acessibilidade)
 - [Palco em 3D](#palco-em-3d)
+- [Instalação e uso sem internet](#instalação-e-uso-sem-internet)
 - [Testes](#testes)
 - [Limites conhecidos](#limites-conhecidos)
 - [Itens que não se aplicam](#itens-que-não-se-aplicam)
@@ -79,6 +80,8 @@ npm run build
 npx wrangler pages deploy dist --project-name fila-a --branch main
 ```
 
+Quem já visitou a loja vê o aviso **Atualizar** na visita seguinte ao envio.
+
 ## Roteiro rápido de avaliação
 
 1. No palco, clique em **Ouvir da C4** e passe pelas poltronas, de preferência com fone. A vista e o som mudam conforme a fila e o lado. As marcadas como "Seu" já são da pessoa de exemplo.
@@ -102,6 +105,7 @@ npx wrangler pages deploy dist --project-name fila-a --branch main
 | qrcode.react                    | QR Code do Pix e do ingresso                                                          |
 | Three.js                        | Desenha o palco em 3D com a placa de vídeo, o que o CSS e o SVG não fazem             |
 | React Three Fiber               | Escreve a cena 3D como componentes React, com as mesmas props e o mesmo ciclo de vida |
+| vite-plugin-pwa                 | Gera o manifesto e o service worker a partir da lista de arquivos de cada build       |
 | Vitest e Testing Library        | Testes de regras, hooks e telas                                                       |
 | Playwright e axe-core           | Fluxo completo e acessibilidade no navegador                                          |
 
@@ -126,7 +130,8 @@ O ESLint garante essas fronteiras: models não importam React nem as outras cama
 src/
   models/         regras, tipos, validação e estados
     gateway/      cliente HTTP, gateway de testes, simulador e tipos de erro
-  controllers/    checkout, lugares, vista, busca, som, formulário, histórico, convite, bastidores e ingresso
+  controllers/    checkout, lugares, vista, busca, som, formulário, histórico, convite, bastidores, ingresso,
+                  instalação, conexão e versão nova
   views/          uma pasta por tela, mais shared/
     theater/      cena em 3D, baixada só quando vai aparecer
 e2e/              testes do fluxo completo
@@ -229,10 +234,10 @@ Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bast
 - **Validação nas duas pontas:** o Zod confere o que a pessoa digita e o que a gateway responde, incluindo `reference`, `amount`, `id`, `environment` e `simulated`.
 - **Tamanho limitado:** nome até 80 caracteres, e-mail até 254 e celular até 20.
 - **Preço calculado no model:** o total vem do catálogo, em centavos inteiros, e nunca de um valor lido da tela.
-- **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nada é gravado no navegador, e o lint proíbe `localStorage`, `sessionStorage` e `console`.
+- **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nenhum dado da pessoa ou da compra é gravado no navegador, e o lint proíbe `localStorage`, `sessionStorage` e `console`. O service worker guarda só os arquivos da loja.
 - **Convite sem dados pessoais:** o link leva só números de poltronas. Ao abrir, a loja confere se elas existem, se o lugar está livre e se é vizinho; se não, ignora o link.
 - **Sem código externo:** o lint proíbe `eval` e `dangerouslySetInnerHTML`, e a página não carrega scripts nem fontes de terceiros.
-- **Cabeçalhos:** `public/_headers` define uma CSP sem `unsafe-inline` nem `unsafe-eval`, além de `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`. O `npm run preview` e os testes no navegador usam esses mesmos cabeçalhos.
+- **Cabeçalhos:** `public/_headers` define uma CSP que parte de `default-src 'none'`, sem `unsafe-inline`, `unsafe-eval` nem outros sites, e pede que o navegador sempre confira se o arquivo mudou, além de `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`. O `npm run preview` e os testes no navegador usam esses mesmos cabeçalhos.
 
 A validação no navegador melhora a experiência, mas não protege uma venda real, porque qualquer pessoa pode alterar o que roda na própria máquina.
 
@@ -283,6 +288,23 @@ Cada uma das 42 poltronas tem a sua vista. No celular, o botão **Ver do seu lug
 
 **Versão do Three.js.** Está fixa na 0.182 porque, a partir da 0.183, o React Three Fiber 9 faz o navegador mostrar um aviso de recurso antigo no console.
 
+## Instalação e uso sem internet
+
+A loja é um PWA: pode ser instalada, abre em tela própria e funciona sem internet depois da primeira visita. No Chrome e no Edge, um convite discreto aparece no fim do mapa só quando o navegador oferece a instalação. No iPhone, o caminho é **Compartilhar** e **Adicionar à Tela de Início**.
+
+**O que fica guardado no aparelho.** Só arquivos da própria loja: página, estilos, código, fontes e ícones. O 3D entra depois de aberto pela primeira vez, para não gastar internet de quem não usa. Chamadas à gateway, pagamentos e dados pessoais nunca são guardados.
+
+**Sem internet.** Um aviso no topo diz o que continua funcionando. Na demonstração, a compra vai até o fim, porque o pagamento é simulado no aparelho. No ambiente de testes, dá para escolher os lugares, mas gerar o Pix mostra a mesma falha de conexão de sempre. A loja não troca de modo.
+
+**Versão nova.** O maior risco de um PWA é deixar uma versão antiga presa no aparelho. Por isso:
+
+- a loja procura versão nova ao abrir e sempre que a pessoa volta para a aba;
+- quando ela termina de baixar, o topo mostra **Atualizar**, só na tela do mapa e nunca durante uma compra;
+- nada muda sem o clique. Quem dispensa o aviso recebe a versão nova ao fechar e abrir a loja;
+- só recarrega a aba em que a pessoa clicou. Um Pix aberto em outra aba continua lá.
+
+O registro está em `src/models/appUpdate.ts`, com a API do navegador. O `vite-plugin-pwa` oferece um pronto, mas ele recarrega todas as abas que mostraram o aviso, o que poderia derrubar um Pix aberto. Se um dia for preciso retirar o service worker, basta publicar uma versão com `selfDestroying: true` no `vite.config.ts`.
+
 ## Testes
 
 ```bash
@@ -305,6 +327,7 @@ Cobre, em desktop e celular:
 - os Bastidores, a troca de pessoa e o download do ingresso em PDF;
 - o som de cada poltrona e a busca de lugares juntos;
 - o palco em 3D: olhar em volta, trocar de poltrona, parar de desenhar quando nada muda, liberar a memória e continuar funcionando sem WebGL;
+- o PWA, com dois builds de verdade: instalação, compra sem internet, versão nova que espera o clique, Pix aberto em outra aba e o que fica guardado;
 - a compra só com o teclado (desktop) e a acessibilidade das telas em 320, 768 e 1280 px, com o axe.
 
 O primeiro comando baixa o navegador e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token.
@@ -320,6 +343,8 @@ O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar 
 - **O endereço é inventado**, como o show, a sala e as pessoas.
 - **O convite não reserva o lugar.** Sem servidor, a poltrona continua livre até alguém comprar.
 - **O Avançar do navegador não muda de etapa.** Só os botões da loja avançam, porque conferem os dados.
+- **O navegador decide quando oferecer a instalação.** Não dá para provocar o convite, e o Safari não tem esse recurso.
+- **O `npm run preview` também instala o service worker** em `localhost:4173`. Outro projeto na mesma porta pode mostrar a Fila A até os dados do site serem limpos no navegador.
 - **O 3D depende do aparelho.** Os testes usam WebGL por software. Falta medir a fluidez em celulares reais.
 - **Testada só no Chromium.** Faltam testes no Safari, no Firefox e com leitores de tela reais.
 

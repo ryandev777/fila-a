@@ -5,6 +5,7 @@ import type { Row } from '../../models/seating'
 import { ConcertHeader } from '../concert/ConcertHeader'
 import { InviteStub } from '../shared/InviteStub'
 import { Screen } from '../shared/Screen'
+import { InstallInvite, type InstallOffer } from './InstallInvite'
 import type { Listening } from './ListenButton'
 import { SeatFinder, type Finder } from './SeatFinder'
 import { SeatKey } from './SeatKey'
@@ -23,6 +24,7 @@ type SeatingScreenProps = {
   finder: Finder
   view: SeatInView
   listening: Listening
+  install: InstallOffer
   isOpening: boolean
   onToggle: (seatId: string) => void
   onPreview: (seatId: string) => void
@@ -40,6 +42,7 @@ export const SeatingScreen = ({
   finder,
   view,
   listening,
+  install,
   isOpening,
   onToggle,
   onPreview,
@@ -74,7 +77,10 @@ export const SeatingScreen = ({
         onToggle={onToggle}
         onPreview={onPreview}
       />
-      <SeatKey hasOwnSeats={ownIds.length > 0} hasHost={!!invite} />
+      <div className="grid gap-5">
+        <SeatKey hasOwnSeats={ownIds.length > 0} hasHost={!!invite} />
+        {install.isOffered && <InstallInvite {...install} />}
+      </div>
     </main>
     <SelectionPanel
       {...selection}

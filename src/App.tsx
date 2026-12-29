@@ -1,8 +1,11 @@
+import { useAppUpdate } from './controllers/useAppUpdate'
 import { useBackButton } from './controllers/useBackButton'
 import { useBackstage } from './controllers/useBackstage'
 import { useCheckout } from './controllers/useCheckout'
 import { useClipboard } from './controllers/useClipboard'
+import { useConnection } from './controllers/useConnection'
 import { useCustomerForm } from './controllers/useCustomerForm'
+import { useInstall } from './controllers/useInstall'
 import { useInvite } from './controllers/useInvite'
 import { useListening } from './controllers/useListening'
 import { useOpening } from './controllers/useOpening'
@@ -27,9 +30,13 @@ import { SeatingScreen } from './views/seating/SeatingScreen'
 import { StageScreen } from './views/seating/StageScreen'
 import { BarButton } from './views/shared/BarButton'
 import { EnvironmentNotice } from './views/shared/EnvironmentNotice'
+import { TopNotice } from './views/shared/TopNotice'
 import { TicketsScreen } from './views/tickets/TicketsScreen'
 
 export const App = () => {
+  const connection = useConnection()
+  const update = useAppUpdate()
+  const install = useInstall()
   const backstage = useBackstage(gateway)
   const { received: invite, ...inviter } = useInvite()
   const visitor = useVisitor(invite)
@@ -122,6 +129,7 @@ export const App = () => {
           finder={finder}
           view={seatView}
           listening={listening}
+          install={install}
           isOpening={isOpening}
           onToggle={toggle}
           onPreview={preview}
@@ -212,7 +220,16 @@ export const App = () => {
 
   return (
     <>
-      <EnvironmentNotice mode={gatewayMode}>
+      <EnvironmentNotice
+        mode={gatewayMode}
+        notice={
+          <TopNotice
+            mode={gatewayMode}
+            connection={connection}
+            update={{ ...update, isReady: update.isReady && screen === 'seats' && !visitor.isOpen }}
+          />
+        }
+      >
         <BarButton aria-current={visitor.isOpen ? 'page' : undefined} onClick={openTickets}>
           Ingressos
           {visitor.firstName && <span className="max-md:sr-only"> de {visitor.firstName}</span>}
