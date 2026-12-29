@@ -59,6 +59,7 @@ test.describe('áreas seguras do aparelho', () => {
       await page.goto(shopUrl('mock'))
       await insetScreen(page, insets)
       await seat(page, 'C', 4).check()
+      await page.mouse.move(0, 0)
       await expectInside(page, ['Bastidores', 'Continuar'], insets)
       await button(page, 'Ver do seu lugar').click()
       await expectInside(page, ['Fechar', 'Soltar a C4'], insets)

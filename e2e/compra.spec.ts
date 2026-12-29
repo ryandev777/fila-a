@@ -68,6 +68,28 @@ test.describe('compra no modo de demonstração', () => {
     await expect(button(page, 'Código copiado')).toBeVisible()
   })
 
+  test('um toque repetido em "Revisar pedido" durante a troca de tela não envia o formulário', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const start = document.startViewTransition.bind(document)
+      document.startViewTransition = (transition) => {
+        const { update, types } = transition as StartViewTransitionOptions
+        return start({
+          types,
+          update: async () => {
+            document.querySelector('form')?.requestSubmit()
+            await update?.()
+          },
+        })
+      }
+    })
+    await goToReview(page, 'mock')
+    await page.waitForTimeout(500)
+    await expect(title(page, 'Confira o pedido')).toBeVisible()
+    expect(new URL(page.url()).search).toBe('')
+  })
+
   for (const { name, reducedMotion } of [
     { name: 'com animação', reducedMotion: 'no-preference' },
     { name: 'com menos movimento', reducedMotion: 'reduce' },

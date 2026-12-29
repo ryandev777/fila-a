@@ -22,7 +22,7 @@ export const CustomerPanel = ({
   onSubmit,
   onChangeSeats,
 }: CustomerPanelProps) => (
-  <form className="flex grow flex-col gap-3" noValidate onSubmit={onSubmit}>
+  <form className="flex grow flex-col gap-3" method="dialog" noValidate onSubmit={onSubmit}>
     <div className="flex items-center justify-between gap-3">
       <ScreenTitle ref={titleRef}>Seus dados</ScreenTitle>
       <TextButton onClick={onChangeSeats}>Trocar lugares</TextButton>
