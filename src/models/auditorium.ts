@@ -1,11 +1,11 @@
 import type { Row, Seat } from './seating'
 
-export type Point = [x: number, y: number, z: number]
+type Point = [x: number, y: number, z: number]
 export type Gaze = { yaw: number; pitch: number }
 export type SeatView = Gaze & { eye: Point }
 export type SeatPlace = { position: Point; turn: number }
 export type SeatMarks = { selectedIds: string[]; ownIds: string[]; hostIds: string[] }
-export type Sitter = 'stranger' | 'self' | 'host'
+type Sitter = 'stranger' | 'self' | 'host'
 export type Stall = SeatPlace & { id: string; isChosen: boolean; sitter: Sitter | undefined }
 
 export const hall = {
@@ -19,8 +19,6 @@ export const hall = {
 export type HallPlan = typeof hall
 
 export const SEAT_WIDTH = 0.6
-export const HEAD_HEIGHT = 1.2
-export const AHEAD: Gaze = { yaw: 0, pitch: 0 }
 
 const EYE_HEIGHT = 1.15
 const CURVE = 0.03

@@ -4,12 +4,7 @@ import { createPdf } from './pdf'
 const jpeg = new Uint8Array([0xff, 0xd8, 0x00, 0x0a, 0xff, 0xd9])
 const read = async (lines: string[]) => {
   const pdf = createPdf({ jpeg, width: 1200, height: 2100, title: 'Ingresso C4 (teste)', lines })
-  const text = await new Promise<string>((resolve) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.readAsBinaryString(pdf)
-  })
-  return { pdf, text }
+  return { pdf, text: new TextDecoder('latin1').decode(await pdf.arrayBuffer()) }
 }
 
 it('monta um PDF de uma página com a imagem inteira', async () => {

@@ -44,7 +44,7 @@ export type TheaterPlan = {
   onFail: () => void
 }
 
-export type TheaterProps = TheaterPlan & { isPlaying: boolean; curtain: number; isFullScreen: boolean }
+type TheaterProps = TheaterPlan & { isPlaying: boolean; curtain: number; isFullScreen: boolean }
 
 export const Theater = ({
   hall,

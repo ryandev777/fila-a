@@ -5,7 +5,7 @@ const FULL_VOLUME_DISTANCE = 2
 const BRIGHTEST_CUTOFF = 18000
 const DULLING_DISTANCE = 3
 
-export type Hearing = { gain: number; pan: number; cutoff: number }
+type Hearing = { gain: number; pan: number; cutoff: number }
 
 export const hearFrom = ({
   distanceInMeters,

@@ -1,4 +1,4 @@
-export type Cutout = { d: string; color: 'light' | 'velvet' | 'night' }
+type Cutout = { d: string; color: 'light' | 'velvet' | 'night' }
 
 const oval = (x: number, y: number, width: number, height = width) =>
   `M${x - width} ${y}a${width} ${height} 0 1 0 ${2 * width} 0a${width} ${height} 0 1 0 ${-2 * width} 0Z`

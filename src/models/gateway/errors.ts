@@ -7,7 +7,7 @@ export type GatewayErrorKind =
   | 'timeout'
   | 'invalidResponse'
 
-export const DEFAULT_RETRY_SECONDS = 60
+const DEFAULT_RETRY_SECONDS = 60
 
 export class GatewayError extends Error {
   readonly kind: GatewayErrorKind

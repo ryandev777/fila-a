@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
-  AHEAD,
   describeView,
   fieldOfView,
   fillStalls,
   hall,
-  HEAD_HEIGHT,
   neighborsOf,
   placeSeat,
   turnGaze,
   viewFrom,
 } from './auditorium'
 import { getSeat, markAsTaken, rows, type Seat } from './seating'
+
+const HEAD_HEIGHT = 1.2
+const ahead = { yaw: 0, pitch: 0 }
 
 const seats = rows.flatMap((row) => row.seats)
 const degrees = (radians: number) => (radians * 180) / Math.PI
@@ -80,15 +81,15 @@ describe('plateia', () => {
 
 describe('olhar em volta', () => {
   it('soma os movimentos', () => {
-    const once = turnGaze(AHEAD, { yaw: 0.2, pitch: 0.1 })
+    const once = turnGaze(ahead, { yaw: 0.2, pitch: 0.1 })
     expect(turnGaze(once, { yaw: 0.2, pitch: -0.1 })).toEqual({ yaw: 0.4, pitch: 0 })
   })
 
   it('para nos limites de quem está sentado', () => {
-    const { yaw, pitch } = turnGaze(AHEAD, { yaw: 9, pitch: 9 })
+    const { yaw, pitch } = turnGaze(ahead, { yaw: 9, pitch: 9 })
     expect(degrees(yaw)).toBeCloseTo(60)
     expect(degrees(pitch)).toBeCloseTo(25)
-    const other = turnGaze(AHEAD, { yaw: -9, pitch: -9 })
+    const other = turnGaze(ahead, { yaw: -9, pitch: -9 })
     expect(degrees(other.yaw)).toBeCloseTo(-60)
     expect(degrees(other.pitch)).toBeCloseTo(-25)
   })
