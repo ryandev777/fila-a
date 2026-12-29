@@ -4,3 +4,7 @@
   Referrer-Policy: no-referrer
   Cache-Control: no-cache
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-read=()
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

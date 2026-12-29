@@ -205,6 +205,7 @@ test.describe('proxy e cabeçalhos', () => {
     expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
     expect(headers['content-security-policy']).not.toContain('unsafe')
     expect(headers['x-content-type-options']).toBe('nosniff')
+    expect(headers['cache-control']).toBe('no-cache')
     expect(scripts.length).toBeGreaterThan(0)
     expect((await Promise.all(scripts)).join()).not.toContain('token-de-teste')
   })
