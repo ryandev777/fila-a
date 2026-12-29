@@ -62,7 +62,7 @@ export const SeatViewDialog = ({
   return (
     <dialog
       ref={showModal}
-      className="m-0 size-full max-h-none max-w-none flex-col bg-night text-paper transition-[opacity,translate] duration-camera ease-camera open:flex starting:translate-y-8 starting:opacity-0"
+      className="m-0 size-full max-h-none max-w-none flex-col bg-night pr-edge-right pl-edge-left text-paper transition-[opacity,translate] duration-camera ease-camera open:flex starting:translate-y-8 starting:opacity-0"
       aria-labelledby="titulo-vista"
       aria-describedby="descricao-vista"
       onClose={({ currentTarget }) => {
@@ -77,7 +77,7 @@ export const SeatViewDialog = ({
         <StageView seat={seat} isPlaying={listening.isPlaying} />
         <TheaterLayer theater={view.theater} isPlaying={listening.isPlaying} isFullScreen />
       </div>
-      <footer className="flex shrink-0 flex-col gap-3 p-3 landscape:flex-row landscape:items-center landscape:px-5">
+      <footer className="flex shrink-0 flex-col gap-3 p-3 pb-bar-bottom landscape:flex-row landscape:items-center landscape:px-5">
         <div className="grow text-sm">
           <p id="descricao-vista" aria-live="polite">
             {view.description}

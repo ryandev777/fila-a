@@ -31,7 +31,7 @@ export const Backstage = ({
   <section
     ref={panelRef}
     id="bastidores"
-    className="fixed top-notice left-0 z-10 flex h-stage w-full flex-col overflow-y-auto overscroll-contain bg-night text-paper transition-transform duration-camera ease-camera [view-transition-name:backstage] md:w-90 starting:-translate-x-full"
+    className="fixed top-notice left-0 z-10 flex h-stage w-full flex-col overflow-y-auto overscroll-contain bg-night pl-edge-left text-paper transition-transform duration-camera ease-camera [view-transition-name:backstage] md:w-[calc(22.5rem+var(--spacing-edge-left))] starting:-translate-x-full"
     aria-labelledby="titulo-bastidores"
   >
     <AudienceView rows={rows} selectedIds={selectedIds} isPlaying={isPlaying} />
@@ -46,7 +46,7 @@ export const Backstage = ({
       <CallSheet calls={calls} maxRequests={maxRequests} />
       <button
         type="button"
-        className="sticky bottom-0 -mx-5 mt-auto -mb-5 min-h-14 cursor-pointer border-t border-room-far bg-night font-semibold text-light transition-colors hover:bg-room focus-visible:-outline-offset-3 md:hidden"
+        className="sticky bottom-0 -mx-5 mt-auto -mb-5 min-h-14 cursor-pointer border-t border-room-far bg-night pb-edge-bottom font-semibold text-light transition-colors hover:bg-room focus-visible:-outline-offset-3 md:hidden"
         onClick={onClose}
       >
         Voltar à loja

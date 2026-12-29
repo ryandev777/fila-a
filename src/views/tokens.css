@@ -38,6 +38,10 @@
 
   --spacing-notice: 2.75rem;
   --spacing-stage: calc(100svh - 2.75rem);
+  --spacing-edge-left: env(safe-area-inset-left);
+  --spacing-edge-right: env(safe-area-inset-right);
+  --spacing-edge-bottom: env(safe-area-inset-bottom);
+  --spacing-bar-bottom: max(0.75rem, env(safe-area-inset-bottom));
 
   --default-transition-duration: 160ms;
   --default-transition-timing-function: ease-out;

@@ -16,6 +16,8 @@
   font-display: swap;
 }
 
+@custom-variant tall (@media (min-height: 30rem));
+
 @utility stub {
   background:
     radial-gradient(circle at 4.5rem 0, transparent 0.5rem, var(--color-light) 0.53rem) top / 100% 51%
@@ -33,6 +35,7 @@
     background: var(--color-room);
     color: var(--color-night);
     line-height: 1.4;
+    padding-inline: var(--spacing-edge-left) var(--spacing-edge-right);
   }
 
   p {

@@ -37,7 +37,7 @@ export const SelectionPanel = ({
 }: SelectionPanelProps) => (
   <aside
     id="resumo"
-    className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 bg-paper px-3 pb-3 focus-visible:-outline-offset-3 md:top-notice md:flex md:h-stage md:flex-col md:items-stretch md:gap-3 md:overflow-y-auto md:p-5 xl:p-8"
+    className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 bg-paper px-3 pb-bar-bottom focus-visible:-outline-offset-3 md:top-notice md:flex md:h-stage md:flex-col md:items-stretch md:gap-3 md:overflow-y-auto md:p-5 xl:p-8"
     aria-label="Resumo do pedido"
     tabIndex={-1}
   >
@@ -89,7 +89,7 @@ export const SelectionPanel = ({
     >
       {isFull ? `Limite de ${maxSeats} lugares por compra` : `Até ${maxSeats} lugares por compra`}
     </p>
-    <div className="col-start-2 row-span-2 row-start-2 grid">
+    <div className="col-start-2 row-span-2 row-start-2 grid bg-paper md:sticky md:-bottom-5 md:-mb-5 md:pb-[max(1.25rem,var(--spacing-edge-bottom))] xl:-bottom-8 xl:-mb-8 xl:pb-8">
       <Button disabled={!seatNames} onClick={onContinue}>
         Continuar
       </Button>
