@@ -68,6 +68,17 @@ test.describe('palco em 3D', () => {
     }
   })
 
+  test('com os Bastidores abertos, o Esc fecha só a vista', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'No celular, os Bastidores cobrem a loja')
+    await page.goto(shopUrl('mock'))
+    await button(page, 'Bastidores').click()
+    await expect(title(page, 'Bastidores')).toBeFocused()
+    await openView(page)
+    await page.keyboard.press('Escape')
+    await expect(view(page)).toHaveCount(0)
+    await expect(title(page, 'Bastidores')).toBeVisible()
+  })
+
   test('muda de poltrona com viagem de câmera e descansa quando nada muda', async ({ page, browserName }) => {
     skipPictures(browserName)
     await watchStage(page)

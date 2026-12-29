@@ -65,6 +65,7 @@ export const SeatViewDialog = ({
       className="m-0 size-full max-h-none max-w-none flex-col bg-night pr-edge-right pl-edge-left text-paper transition-[opacity,translate] duration-camera ease-camera open:flex starting:translate-y-8 starting:opacity-0"
       aria-labelledby="titulo-vista"
       aria-describedby="descricao-vista"
+      onKeyDown={(event) => event.key === 'Escape' && event.stopPropagation()}
       onClose={({ currentTarget }) => {
         if (!currentTarget.open) view.close()
       }}
