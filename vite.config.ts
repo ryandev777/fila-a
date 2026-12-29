@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 const DEV_PORT = 5173
 const PREVIEW_PORT = 4173
@@ -36,6 +37,40 @@ const createGatewayProxy = (token: string, port: number): Record<string, ProxyOp
   },
 })
 
+const pwa = VitePWA({
+  injectRegister: false,
+  manifest: {
+    id: '/',
+    name: 'Fila A: ingressos para o Quarteto Meia-Luz',
+    short_name: 'Fila A',
+    description: 'Escolha a poltrona no mapa e veja o palco de lá antes de pagar com Pix de teste.',
+    lang: 'pt-BR',
+    display: 'standalone',
+    background_color: '#17414f',
+    theme_color: '#0c2630',
+    categories: ['entertainment', 'music'],
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  },
+  workbox: {
+    clientsClaim: true,
+    inlineWorkboxRuntime: true,
+    globPatterns: ['**/*.{html,js,css,woff2,svg,png}'],
+    globIgnores: ['**/Theater-*'],
+    navigateFallbackDenylist: [/^\/gateway-api/],
+    runtimeCaching: [
+      {
+        urlPattern: /\/assets\/Theater-[\w-]+\.js$/,
+        handler: 'CacheFirst',
+        options: { cacheName: 'palco-em-3d', expiration: { maxEntries: 1 } },
+      },
+    ],
+  },
+})
+
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const gatewayMode = env.VITE_GATEWAY_MODE || 'mock'
@@ -55,7 +90,7 @@ export default defineConfig(({ command, mode }) => {
   const proxyFor = (port: number) => (usesProxy && token ? createGatewayProxy(token, port) : undefined)
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), pwa],
     build: { chunkSizeWarningLimit: LAZY_THEATER_KILOBYTES },
     server: { port: DEV_PORT, strictPort: true, proxy: proxyFor(DEV_PORT) },
     preview: {
