@@ -109,6 +109,8 @@ Quem já visitou a loja vê o aviso **Atualizar** na visita seguinte ao envio.
 | Vitest e Testing Library        | Testes de regras, hooks e telas                                                       |
 | Playwright e axe-core           | Fluxo completo e acessibilidade no navegador                                          |
 
+O `overrides` do `package.json` atualiza o `glob`, usado pelo `vite-plugin-pwa` só no build, para o `npm audit` ficar sem vulnerabilidades.
+
 Não há biblioteca de componentes, de animação, de áudio nem de PDF. As animações usam CSS, o `ViewTransition` do React e, no 3D, o próprio laço de quadros do React Three Fiber. A música é calculada em `src/models/quartet.ts` e tocada com a Web Audio API, e o PDF é montado em `src/models/pdf.ts`. As ilustrações são SVG feitos para o projeto, e as fontes Sansita e Hanken Grotesk ficam no próprio repositório, com suas licenças em `public/fonts`.
 
 ## Arquitetura
