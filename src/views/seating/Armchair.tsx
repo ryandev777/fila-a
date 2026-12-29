@@ -1,3 +1,5 @@
+import { person } from './shapes'
+
 export type ArmchairState = 'free' | 'chosen' | 'taken' | 'mine' | 'host' | 'blocked'
 
 const looks = {
@@ -19,8 +21,6 @@ const occupied = {
   mine: { seat: 'stroke-light', person: 'fill-light' },
   host: { seat: 'stroke-paper', person: 'fill-paper' },
 }
-
-const person = 'M0-18a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM-10 11V5Q-10-4 0-4T10 5V11Z'
 
 type ArmchairProps = { state: ArmchairState; number?: number; hasPerson?: boolean }
 
