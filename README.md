@@ -119,8 +119,8 @@ O projeto segue o MVC, adaptado ao React:
 | ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Model      | `src/models`      | Regras de lugares e preços, posição de cada poltrona na sala, validação, estados do checkout, clientes da gateway, som e PDF. Não importa React. |
 | View       | `src/views`       | Componentes e estilos. Recebem dados e ações por props e não fazem requisições.                                                                  |
-| Controller | `src/controllers` | Hooks que tratam os eventos, chamam os models e entregam o estado pronto.                                                                        |
-| Composição | `src/App.tsx`     | Liga os controllers às views.                                                                                                                    |
+| Controller | `src/controllers` | Hooks que tratam os eventos, chamam os models e entregam o estado pronto. `useShop` reúne os da compra.                                          |
+| Composição | `src/App.tsx`     | Escolhe a tela e liga os controllers às views.                                                                                                   |
 
 No MVC clássico, o controller costuma escolher e atualizar a view. No React, a tela é uma função do estado, então aqui o controller é um hook que devolve estado e ações, e o `App.tsx` escolhe a tela.
 
@@ -205,6 +205,7 @@ A gateway de testes não guarda os pagamentos, e a consulta por id não reflete 
 ### Controle das requisições
 
 - **Uma operação por vez.** A trava é síncrona, então clique duplo, Enter repetido ou cancelar durante a aprovação não geram outra chamada.
+- **Clique duplo não pula etapa.** O botão da tela nova nasce no lugar do anterior. Ele só aceita clique quando a animação de entrada termina, para dois toques em "Revisar pedido" não gerarem o Pix sem a pessoa conferir.
 - **Só por ação da pessoa.** Nenhum pagamento parte de um efeito do React.
 - **Sem repetição automática.** Depois de uma falha, quem decide é a pessoa.
 - **Limite de 15 segundos** por chamada, com `AbortController`. Respostas de uma operação anterior são ignoradas.
@@ -226,6 +227,8 @@ Cada falha vira um tipo próprio, com título, explicação e próximo passo. Ne
 | Tempo esgotado    | 15 segundos sem resposta                        | Avisa que não dá para saber se o Pix foi criado e deixa gerar outro |
 | Resposta inválida | Vazia, sem JSON ou diferente do pedido          | Descarta a resposta e explica                                       |
 
+Um erro inesperado do próprio código não deixa a página em branco: a loja mostra que parou, diz que nada foi cobrado e oferece **Recarregar a loja**.
+
 Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bastidores** provocam cada uma dessas falhas no modo de demonstração e listam as chamadas feitas, sem dados pessoais. No modo de testes, só listam as chamadas.
 
 ## Segurança
@@ -235,6 +238,7 @@ Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bast
 - **Tamanho limitado:** nome até 80 caracteres, e-mail até 254 e celular até 20.
 - **Preço calculado no model:** o total vem do catálogo, em centavos inteiros, e nunca de um valor lido da tela.
 - **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nenhum dado da pessoa ou da compra é gravado no navegador, e o lint proíbe `localStorage`, `sessionStorage` e `console`. O service worker guarda só os arquivos da loja.
+- **Dados fora do endereço:** se um toque escapa do React durante a troca de tela, o navegador tentaria enviar o formulário sozinho, com nome e e-mail no endereço. O `method="dialog"` anula esse envio, e a CSP também o proíbe.
 - **Convite sem dados pessoais:** o link leva só números de poltronas. Ao abrir, a loja confere se elas existem, se o lugar está livre e se é vizinho; se não, ignora o link.
 - **Sem código externo:** o lint proíbe `eval` e `dangerouslySetInnerHTML`, e a página não carrega scripts nem fontes de terceiros.
 - **Cabeçalhos:** `public/_headers` define uma CSP que parte de `default-src 'none'`, sem `unsafe-inline`, `unsafe-eval` nem outros sites, e pede que o navegador sempre confira se o arquivo mudou, além de `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`. O `npm run preview` e os testes no navegador usam esses mesmos cabeçalhos.
@@ -256,10 +260,11 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 - **O palco é o fio condutor.** A cortina abre ao entrar, a vista da poltrona cresce no checkout, a cortina fecha conforme o prazo do Pix passa e, no ingresso, o quarteto agradece enquanto a plateia joga rosas.
 - **Ouvir do seu lugar:** o som é mais forte e aberto na frente, mais suave e estreito no fundo, e cada instrumento vem do lado certo. Só toca depois do clique e para ao sair do mapa.
 - **Lugares juntos:** a busca mostra o melhor grupo de cada fila, começando pelo mais perto do palco e do centro.
-- **Chamar alguém para o lado:** o ingresso gera um link que abre o mapa com o lugar vizinho já escolhido e quem chamou sentado ao lado.
+- **Chamar alguém para o lado:** o ingresso gera um link que abre o mapa com o lugar vizinho já escolhido e quem chamou sentado ao lado. No celular, o mapa já abre com a poltrona à vista, e o link leva título e imagem para a conversa.
 - **Voltar do navegador:** anda uma etapa por vez, sem perder o pedido, e fecha Ingressos e Bastidores. Com o Pix aberto, fica na tela e explica como cancelar.
 - **Ingresso em PDF:** traz endereço, horários, lugares, valor e QR Code, com texto que pode ser buscado e lido por leitor de tela.
-- **Responsiva a partir de 320 px**, sem rolagem lateral e com o resumo do pedido sempre à vista.
+- **Responsiva a partir de 320 px**, sem rolagem lateral e com o botão de seguir sempre à vista, também com o celular deitado.
+- **Bordas e teclado do celular:** os botões ficam fora da barra de gestos e do recorte da tela. Com o teclado aberto, o campo em uso e o botão de seguir continuam visíveis no Android.
 - **Teclado:** todo o fluxo funciona sem mouse, com foco visível e levado ao título de cada tela ou ao primeiro campo com erro.
 - **Leitores de tela:** campos com rótulo, estados anunciados e poltronas descritas por fila, número e preço.
 - **Movimento:** as animações são desligadas quando o sistema pede menos movimento.
@@ -283,6 +288,7 @@ Cada uma das 42 poltronas tem a sua vista. No celular, o botão **Ver do seu lug
 - A densidade de pixels vai até 2, mesmo em telas com mais.
 - As 42 poltronas são três desenhos repetidos pela placa de vídeo, e não 42 objetos.
 - Só existe uma cena por vez, e a memória da placa é liberada ao sair.
+- A chegada do arquivo não vira animação de tela. O React ignora cliques enquanto prepara uma, e um "Gerar Pix" poderia se perder.
 
 **Acessibilidade.** Um texto descreve cada vista, com a fila, a distância, o lado e quantas pessoas estão na frente. Dá para olhar em volta arrastando, tocando ou com as setas do teclado. Esc, **Fechar** e o Voltar do aparelho fecham a vista. Com menos movimento no sistema, a câmera troca sem viagem e nada se mexe sozinho.
 
@@ -322,15 +328,23 @@ Cobre, em desktop e celular:
 
 - os quatro resultados do pagamento;
 - os erros 401, 429 e 500, o tempo esgotado e a queda de rede;
-- o clique duplo, o fim do prazo e as regras do proxy;
+- o clique duplo, inclusive o que cai na tela seguinte, o fim do prazo e as regras do proxy;
 - o Voltar do navegador em cada etapa e o convite, de quem chama a quem recebe;
 - os Bastidores, a troca de pessoa e o download do ingresso em PDF;
 - o som de cada poltrona e a busca de lugares juntos;
 - o palco em 3D: olhar em volta, trocar de poltrona, parar de desenhar quando nada muda, liberar a memória e continuar funcionando sem WebGL;
 - o PWA, com dois builds de verdade: instalação, compra sem internet, versão nova que espera o clique, Pix aberto em outra aba e o que fica guardado;
+- o celular deitado, o teclado aberto, as bordas do aparelho e o erro inesperado de tela;
 - a compra só com o teclado (desktop) e a acessibilidade das telas em 320, 768 e 1280 px, com o axe.
 
-O primeiro comando baixa o navegador e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token.
+Os mesmos testes rodam no Firefox e no WebKit, o motor do Safari, em formato de computador e de iPhone:
+
+```bash
+npx playwright install firefox webkit
+npm run test:e2e:outros
+```
+
+O `playwright install` baixa os navegadores e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token. Rodam dois por vez, porque o 3D é desenhado pelo processador, e a bateria leva de 2 a 5 minutos.
 
 O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar lint, tipos, testes, build e o fluxo no navegador a cada envio para a `main` e a cada pull request.
 
@@ -340,13 +354,14 @@ O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar 
 - **As pessoas de exemplo são fictícias.** Rita, Caio e Lia, com seus históricos, ficam em `src/models/visitors.ts`. Não há login.
 - **O ingresso é de demonstração.** O QR Code traz os dados do show e um código, sem dados pessoais, e não vale entrada.
 - **"Compartilhar" depende do aparelho.** O botão só aparece quando o navegador aceita enviar arquivos PDF. O envio por e-mail a partir da loja exigiria um servidor.
+- **A imagem do link aponta para o site publicado.** Ela só aparece nas conversas depois do envio para `fila-a.pages.dev`.
 - **O endereço é inventado**, como o show, a sala e as pessoas.
 - **O convite não reserva o lugar.** Sem servidor, a poltrona continua livre até alguém comprar.
 - **O Avançar do navegador não muda de etapa.** Só os botões da loja avançam, porque conferem os dados.
 - **O navegador decide quando oferecer a instalação.** Não dá para provocar o convite, e o Safari não tem esse recurso.
 - **O `npm run preview` também instala o service worker** em `localhost:4173`. Outro projeto na mesma porta pode mostrar a Fila A até os dados do site serem limpos no navegador.
 - **O 3D depende do aparelho.** Os testes usam WebGL por software. Falta medir a fluidez em celulares reais.
-- **Testada só no Chromium.** Faltam testes no Safari, no Firefox e com leitores de tela reais.
+- **Faltam aparelhos reais.** Os testes passam no Chromium e no WebKit, o motor do Safari. No Firefox, passa tudo o que não depende de 3D nem de som, que a máquina usada não oferece a ele. Falta conferir em iPhone e Android de verdade e com leitores de tela.
 
 ## Itens que não se aplicam
 
@@ -362,17 +377,18 @@ O desafio pede a solução sem back-end, então estes itens da lista de entrega 
 
 **Ferramenta:** Claude Code, da Anthropic, com instruções extras para código enxuto, direção visual e testes escritos antes do código.
 
-| Etapa              | O que a IA fez                                                                                   | O que foi decisão do autor                                                                                                                                                                                                                                   |
-| ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                        | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos                                                                                                                                  |
-| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px   | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico, ingresso em PDF com endereço e mais animações. Escolheu o som por poltrona, a busca de lugares juntos, o Voltar e o convite entre as ideias propostas |
-| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                        | Regras de segurança e de controle das requisições                                                                                                                                                                                                            |
-| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor | Quais cenários deviam ser cobertos                                                                                                                                                                                                                           |
-| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                              | Fez todos os commits e escolheu a Cloudflare para a publicação                                                                                                                                                                                               |
+| Etapa              | O que a IA fez                                                                                                                                           | O que foi decisão do autor                                                                                                                                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                                                                                | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos                                                                                                                                  |
+| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px                                                           | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico, ingresso em PDF com endereço e mais animações. Escolheu o som por poltrona, a busca de lugares juntos, o Voltar e o convite entre as ideias propostas |
+| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                                                                                | Regras de segurança e de controle das requisições                                                                                                                                                                                                            |
+| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor                                                         | Quais cenários deviam ser cobertos                                                                                                                                                                                                                           |
+| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                                                                                      | Fez todos os commits e escolheu a Cloudflare para a publicação                                                                                                                                                                                               |
+| 3D, PWA e celular  | Trabalhou sozinha em uma cópia separada: escreveu o código, os testes e os textos desta parte. Depois, em outra sessão, revisou tudo e repetiu os testes | Pediu o palco em 3D visto da poltrona, o PWA e as melhorias no celular, liberou bibliotecas para isso e definiu a ordem, as regras e o que não podia piorar                                                                                                  |
 
 **Finalidade:** acelerar a implementação e ampliar a cobertura de testes e de casos de falha.
 
-**Validação feita com a ferramenta:** testes automatizados, tipos, lint, axe, leitura dos QR Codes gerados, medição do limite do proxy e busca pelo token no build. Um exemplo do que isso encontrou: na conferência com a gateway real, um clique em "Aprovar" não foi enviado. A investigação mostrou que cliques feitos logo após a abertura do Pix se perdiam; o problema ganhou um teste e foi corrigido.
+**Validação feita com a ferramenta:** testes automatizados, tipos, lint, axe, leitura dos QR Codes gerados, medição do limite do proxy e busca pelo token no build. Um exemplo do que isso encontrou: na conferência com a gateway real, um clique em "Aprovar" não foi enviado. A investigação mostrou que cliques feitos logo após a abertura do Pix se perdiam; o problema ganhou um teste e foi corrigido. Outro: ao rodar os testes no WebKit, apareceu que dois toques rápidos em "Revisar pedido" geravam o Pix sem a pessoa conferir. O defeito vinha da primeira versão e também ganhou teste e correção.
 
 ### Como o código foi revisado pelo autor
 
