@@ -86,6 +86,7 @@ npx wrangler pages deploy dist --project-name fila-a --branch main
 4. Abra **Bastidores**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
 5. Na tela do Pix, use **Simular retorno da gateway** para aprovar, recusar ou expirar. Cancelar é uma ação de quem compra.
 6. Com o Pix aprovado, baixe o ingresso em PDF. Em **Ingressos**, veja o histórico e troque de pessoa.
+7. Embaixo do ingresso, use **Chamar alguém** e abra o link em outra aba, ou veja [um convite pronto](https://fila-a.pages.dev/?lugar=C5&com=C4).
 
 ![Bastidores abertos, com uma falha provocada e a loja contando o tempo para tentar de novo](docs/bastidores.png)
 
@@ -121,7 +122,7 @@ O ESLint garante essas fronteiras: models não importam React nem as outras cama
 src/
   models/         regras, tipos, validação e estados
     gateway/      cliente HTTP, gateway de testes, simulador e tipos de erro
-  controllers/    checkout, lugares, busca, som, formulário, bastidores, pessoas e ingresso
+  controllers/    checkout, lugares, busca, som, formulário, histórico, convite, bastidores e ingresso
   views/          uma pasta por tela, mais shared/
 e2e/              testes do fluxo completo
 public/_headers   cabeçalhos de segurança do deploy
@@ -223,7 +224,8 @@ Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bast
 - **Validação nas duas pontas:** o Zod confere o que a pessoa digita e o que a gateway responde, incluindo `reference`, `amount`, `id`, `environment` e `simulated`.
 - **Tamanho limitado:** nome até 80 caracteres, e-mail até 254 e celular até 20.
 - **Preço calculado no model:** o total vem do catálogo, em centavos inteiros, e nunca de um valor lido da tela.
-- **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nada é gravado no navegador nem na URL, e o lint proíbe `localStorage`, `sessionStorage` e `console`.
+- **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nada é gravado no navegador, e o lint proíbe `localStorage`, `sessionStorage` e `console`.
+- **Convite sem dados pessoais:** o link leva só números de poltronas. Ao abrir, a loja confere se elas existem, se o lugar está livre e se é vizinho; se não, ignora o link.
 - **Sem código externo:** o lint proíbe `eval` e `dangerouslySetInnerHTML`, e a página não carrega scripts nem fontes de terceiros.
 - **Cabeçalhos:** `public/_headers` define uma CSP sem `unsafe-inline` nem `unsafe-eval`, além de `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`. O `npm run preview` e os testes no navegador usam esses mesmos cabeçalhos.
 
@@ -244,6 +246,8 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 - **O palco é o fio condutor.** A cortina abre ao entrar, a vista da poltrona cresce no checkout, a cortina fecha conforme o prazo do Pix passa e, no ingresso, o quarteto agradece enquanto a plateia joga rosas.
 - **Ouvir do seu lugar:** o som é mais forte e aberto na frente, mais suave e estreito no fundo, e cada instrumento vem do lado certo. Só toca depois do clique e para ao sair do mapa.
 - **Lugares juntos:** a busca mostra o melhor grupo de cada fila, começando pelo mais perto do palco e do centro.
+- **Chamar alguém para o lado:** o ingresso gera um link que abre o mapa com o lugar vizinho já escolhido e quem chamou sentado ao lado.
+- **Voltar do navegador:** anda uma etapa por vez, sem perder o pedido, e fecha Ingressos e Bastidores. Com o Pix aberto, fica na tela e explica como cancelar.
 - **Ingresso em PDF:** traz endereço, horários, lugares, valor e QR Code, com texto que pode ser buscado e lido por leitor de tela.
 - **Responsiva a partir de 320 px**, sem rolagem lateral e com o resumo do pedido sempre à vista.
 - **Teclado:** todo o fluxo funciona sem mouse, com foco visível e levado ao título de cada tela ou ao primeiro campo com erro.
@@ -268,6 +272,7 @@ Cobre, em desktop e celular:
 - os quatro resultados do pagamento;
 - os erros 401, 429 e 500, o tempo esgotado e a queda de rede;
 - o clique duplo, o fim do prazo e as regras do proxy;
+- o Voltar do navegador em cada etapa e o convite, de quem chama a quem recebe;
 - os Bastidores, a troca de pessoa e o download do ingresso em PDF;
 - o som de cada poltrona e a busca de lugares juntos;
 - a compra só com o teclado (desktop) e a acessibilidade das telas em 320, 768 e 1280 px, com o axe.
@@ -283,7 +288,8 @@ O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar 
 - **O ingresso é de demonstração.** O QR Code traz os dados do show e um código, sem dados pessoais, e não vale entrada.
 - **"Compartilhar" depende do aparelho.** O botão só aparece quando o navegador aceita enviar arquivos PDF. O envio por e-mail a partir da loja exigiria um servidor.
 - **O endereço é inventado**, como o show, a sala e as pessoas.
-- **O botão Voltar do navegador sai da loja.** As etapas não têm endereço próprio.
+- **O convite não reserva o lugar.** Sem servidor, a poltrona continua livre até alguém comprar.
+- **O Avançar do navegador não muda de etapa.** Só os botões da loja avançam, porque conferem os dados.
 - **Testada só no Chromium.** Faltam testes no Safari, no Firefox e com leitores de tela reais.
 
 ## Itens que não se aplicam
@@ -300,13 +306,13 @@ O desafio pede a solução sem back-end, então estes itens da lista de entrega 
 
 **Ferramenta:** Claude Code, da Anthropic, com instruções extras para código enxuto, direção visual e testes escritos antes do código.
 
-| Etapa              | O que a IA fez                                                                                   | O que foi decisão do autor                                                                                                                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                        | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos                                                                                                             |
-| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px   | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico, ingresso em PDF com endereço e mais animações. Escolheu o som por poltrona e a busca de lugares juntos entre as ideias propostas |
-| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                        | Regras de segurança e de controle das requisições                                                                                                                                                                                       |
-| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor | Quais cenários deviam ser cobertos                                                                                                                                                                                                      |
-| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                              | Fez todos os commits e escolheu a Cloudflare para a publicação                                                                                                                                                                          |
+| Etapa              | O que a IA fez                                                                                   | O que foi decisão do autor                                                                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                        | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos                                                                                                                                  |
+| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px   | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico, ingresso em PDF com endereço e mais animações. Escolheu o som por poltrona, a busca de lugares juntos, o Voltar e o convite entre as ideias propostas |
+| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                        | Regras de segurança e de controle das requisições                                                                                                                                                                                                            |
+| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor | Quais cenários deviam ser cobertos                                                                                                                                                                                                                           |
+| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                              | Fez todos os commits e escolheu a Cloudflare para a publicação                                                                                                                                                                                               |
 
 **Finalidade:** acelerar a implementação e ampliar a cobertura de testes e de casos de falha.
 
