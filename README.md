@@ -12,6 +12,8 @@ Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
 
 **Aplicação publicada:** <https://fila-a.pages.dev>, no modo de demonstração.
 
+**Vídeo:** [uma compra na gateway de testes](docs/compra-na-gateway.mp4), com um Pix recusado e outro aprovado. São 47 segundos, sem som.
+
 - [Como executar](#como-executar)
 - [Roteiro rápido de avaliação](#roteiro-rápido-de-avaliação)
 - [Tecnologias](#tecnologias)
@@ -82,6 +84,8 @@ npx wrangler pages deploy dist --project-name fila-a --branch main
 
 Quem já visitou a loja vê o aviso **Atualizar** na visita seguinte ao envio.
 
+Os arquivos de `assets/` mudam de nome quando mudam de conteúdo, então o navegador os guarda por um ano. O resto é conferido a cada visita. Endereço errado responde 404, com a página `404.html`.
+
 ## Roteiro rápido de avaliação
 
 1. No palco, clique em **Ouvir da C4** e passe pelas poltronas, de preferência com fone. A vista e o som mudam conforme a fila e o lado. As marcadas como "Seu" já são da pessoa de exemplo.
@@ -137,7 +141,8 @@ src/
   views/          uma pasta por tela, mais shared/
     theater/      cena em 3D, baixada só quando vai aparecer
 e2e/              testes do fluxo completo
-public/_headers   cabeçalhos de segurança do deploy
+404.html          página de endereço errado
+public/_headers   cabeçalhos de segurança e de cache do deploy
 ```
 
 ## Integração com a gateway
@@ -177,7 +182,7 @@ A versão publicada é estática e não tem onde guardar o token. Por isso, ela 
 
 ### Conferência na gateway real
 
-Em 28/12/2026, com um token de teste e dados inventados, a criação respondeu 201 (`status: pending`, `environment: staging`, `simulated: true`). As ações de aprovar, recusar, cancelar e expirar responderam 200 com o status esperado. As requisições saíram do navegador sem o cabeçalho `Authorization`, e o proxy recusou `/gateway-api/balance` com 404.
+Em 29/12/2026, com um token de teste e dados inventados, a criação respondeu 201 (`status: pending`, `environment: staging`, `simulated: true`). As ações de aprovar, recusar, cancelar e expirar responderam 200 com o status esperado. As requisições saíram do navegador sem o cabeçalho `Authorization`, e o proxy recusou `/gateway-api/balance` com 404. [O vídeo](docs/compra-na-gateway.mp4) mostra uma compra feita assim, com as chamadas no painel Bastidores.
 
 Os testes automatizados não dependem da gateway real.
 
@@ -243,7 +248,7 @@ Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bast
 - **Dados fora do endereço:** se um toque escapa do React durante a troca de tela, o navegador tentaria enviar o formulário sozinho, com nome e e-mail no endereço. O `method="dialog"` anula esse envio, e a CSP também o proíbe.
 - **Convite sem dados pessoais:** o link leva só números de poltronas. Ao abrir, a loja confere se elas existem, se o lugar está livre e se é vizinho; se não, ignora o link.
 - **Sem código externo:** o lint proíbe `eval` e `dangerouslySetInnerHTML`, e a página não carrega scripts nem fontes de terceiros.
-- **Cabeçalhos:** `public/_headers` define uma CSP que parte de `default-src 'none'`, sem `unsafe-inline`, `unsafe-eval` nem outros sites, e pede que o navegador sempre confira se o arquivo mudou, além de `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`. O `npm run preview` e os testes no navegador usam esses mesmos cabeçalhos.
+- **Cabeçalhos:** `public/_headers` define uma CSP que parte de `default-src 'none'`, sem `unsafe-inline`, `unsafe-eval` nem outros sites, além de `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`. O `npm run preview` e os testes no navegador usam esses mesmos cabeçalhos.
 
 A validação no navegador melhora a experiência, mas não protege uma venda real, porque qualquer pessoa pode alterar o que roda na própria máquina.
 
@@ -253,6 +258,7 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 - O resultado viria da gateway para o servidor, por webhook, e não de botões na tela.
 - A reserva dos lugares ficaria no banco de dados, com prazo, para duas pessoas não comprarem a mesma poltrona.
 - As validações e os limites seriam repetidos no servidor.
+- Um serviço de monitoramento avisaria quando a loja quebrasse para alguém, sem receber dados pessoais. Hoje a pessoa vê uma tela de erro, mas ninguém fica sabendo.
 - As pessoas entrariam com uma conta de verdade, e o ingresso teria um código verificável na porta.
 
 ## Interface e acessibilidade
@@ -270,6 +276,7 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 - **Teclado:** todo o fluxo funciona sem mouse, com foco visível e levado ao título de cada tela ou ao primeiro campo com erro.
 - **Leitores de tela:** campos com rótulo, estados anunciados e poltronas descritas por fila, número e preço.
 - **Movimento:** as animações são desligadas quando o sistema pede menos movimento.
+- **Medição:** em 29/12/2026, o Lighthouse deu à loja publicada 99 em desempenho no celular e 100 no computador, com 100 em acessibilidade nos dois. No celular simulado, o conteúdo principal apareceu em 0,9 s e nada saiu do lugar durante a carga.
 
 ## Palco em 3D
 
@@ -336,6 +343,7 @@ Cobre, em desktop e celular:
 - o som de cada poltrona e a busca de lugares juntos;
 - o palco em 3D: olhar em volta, trocar de poltrona, parar de desenhar quando nada muda, liberar a memória e continuar funcionando sem WebGL;
 - o PWA, com dois builds de verdade: instalação, compra sem internet, versão nova que espera o clique, Pix aberto em outra aba e o que fica guardado;
+- o endereço errado, inclusive para quem já visitou a loja, e o `robots.txt`;
 - o celular deitado, o teclado aberto, as bordas do aparelho e o erro inesperado de tela;
 - a compra só com o teclado (desktop) e a acessibilidade das telas em 320, 768 e 1280 px, com o axe.
 
@@ -384,7 +392,7 @@ O desafio pede a solução sem back-end, então estes itens da lista de entrega 
 | Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                                                                                | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos                                                                                                                                  |
 | Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px                                                           | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico, ingresso em PDF com endereço e mais animações. Escolheu o som por poltrona, a busca de lugares juntos, o Voltar e o convite entre as ideias propostas |
 | Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                                                                                | Regras de segurança e de controle das requisições                                                                                                                                                                                                            |
-| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor                                                         | Quais cenários deviam ser cobertos                                                                                                                                                                                                                           |
+| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor. Também gravou o vídeo, com um roteiro automático       | Quais cenários deviam ser cobertos                                                                                                                                                                                                                           |
 | Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                                                                                      | Fez todos os commits e escolheu a Cloudflare para a publicação                                                                                                                                                                                               |
 | 3D, PWA e celular  | Trabalhou sozinha em uma cópia separada: escreveu o código, os testes e os textos desta parte. Depois, em outra sessão, revisou tudo e repetiu os testes | Pediu o palco em 3D visto da poltrona, o PWA e as melhorias no celular, liberou bibliotecas para isso e definiu a ordem, as regras e o que não podia piorar                                                                                                  |
 
