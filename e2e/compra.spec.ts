@@ -60,8 +60,8 @@ test.describe('compra no modo de demonstração', () => {
     })
   }
 
-  test('mostra o QR Code e confirma a cópia do código', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-write'])
+  test('mostra o QR Code e confirma a cópia do código', async ({ page, context, browserName }) => {
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-write'])
     await goToPix(page, 'mock')
     await expect(page.getByRole('img', { name: 'QR Code do Pix de teste' })).toBeVisible()
     await button(page, 'Copiar código').click()

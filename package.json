@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --project=desktop --project=celular",
+    "test:e2e:outros": "playwright test --project=firefox --project=safari --project=iphone"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.37",

@@ -84,7 +84,7 @@ test.describe('falhas da gateway, com a rede interceptada', () => {
     await expect(button(page, 'Gerando o Pix')).toHaveAttribute('aria-disabled', 'true')
     await expect.poll(() => requests.length).toBe(1)
 
-    await page.clock.runFor(15_000)
+    await page.clock.fastForward(15_000)
     await expect(page.getByRole('alert')).toContainText('Não dá para saber se o Pix foi criado')
     await expect(button(page, 'Gerar outro Pix')).toHaveAttribute('aria-disabled', 'false')
     await page.clock.runFor(60_000)

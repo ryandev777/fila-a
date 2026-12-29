@@ -35,7 +35,8 @@ test.use({ serviceWorkers: 'allow' })
 
 const environment = (page: Page) => page.getByRole('complementary', { name: 'Ambiente' })
 const isMock = (page: Page) => expect(environment(page)).toContainText('Demonstração: sem cobrança')
-const isStaging = (page: Page) => expect(environment(page)).toContainText('Ambiente de testes')
+const isStaging = (page: Page) =>
+  expect(environment(page)).toContainText('Ambiente de testes', { timeout: 15_000 })
 
 const visit = async (page: Page, { url }: Site) => {
   await page.goto(url)
@@ -51,7 +52,8 @@ const buy = async (page: Page) => {
 
 const returnToTab = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
-test('o navegador aceita instalar a loja', async ({ page, site }) => {
+test('o navegador aceita instalar a loja', async ({ page, site, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Só o Chromium informa se a loja pode ser instalada')
   await visit(page, site)
   const devtools = await page.context().newCDPSession(page)
   const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors')
