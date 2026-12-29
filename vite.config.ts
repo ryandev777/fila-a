@@ -13,12 +13,12 @@ const LAZY_THEATER_KILOBYTES = 950
 const allowedRoute =
   /^\/gateway-api\/payments(\/payments_[A-Za-z0-9]{1,64}\/(approve|decline|cancel|expire))?$/
 
-const readDeployHeaders = () =>
-  Object.fromEntries(
-    [...readFileSync('public/_headers', 'utf8').matchAll(/^ {2}([\w-]+): (.+?)\r?$/gm)].map(
-      ([, name, value]) => [name, value],
-    ),
+const readDeployHeaders = () => {
+  const [allPages = ''] = readFileSync('public/_headers', 'utf8').split('/assets/*')
+  return Object.fromEntries(
+    [...allPages.matchAll(/^ {2}([\w-]+): (.+?)\r?$/gm)].map(([, name, value]) => [name, value]),
   )
+}
 
 const createGatewayProxy = (token: string, port: number): Record<string, ProxyOptions> => ({
   '/gateway-api': {
@@ -59,8 +59,8 @@ const pwa = VitePWA({
     clientsClaim: true,
     inlineWorkboxRuntime: true,
     globPatterns: ['**/*.{html,js,css,woff2,svg,png}'],
-    globIgnores: ['**/Theater-*'],
-    navigateFallbackDenylist: [/^\/gateway-api/],
+    globIgnores: ['**/Theater-*', '404.html'],
+    navigateFallbackAllowlist: [/^\/(\?|$)/],
     runtimeCaching: [
       {
         urlPattern: /\/assets\/Theater-[\w-]+\.js$/,
@@ -90,8 +90,12 @@ export default defineConfig(({ command, mode }) => {
   const proxyFor = (port: number) => (usesProxy && token ? createGatewayProxy(token, port) : undefined)
 
   return {
+    appType: 'mpa',
     plugins: [react(), tailwindcss(), pwa],
-    build: { chunkSizeWarningLimit: LAZY_THEATER_KILOBYTES },
+    build: {
+      chunkSizeWarningLimit: LAZY_THEATER_KILOBYTES,
+      rolldownOptions: { input: ['index.html', '404.html'] },
+    },
     server: { port: DEV_PORT, strictPort: true, proxy: proxyFor(DEV_PORT) },
     preview: {
       port: PREVIEW_PORT,

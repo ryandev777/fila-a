@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c2630" />
+    <title>Endereço errado na Fila A</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/views/global.css" />
+  </head>
+  <body>
+    <main class="grid min-h-svh place-content-center justify-items-start gap-5 bg-room p-5 text-paper">
+      <svg class="w-60" viewBox="0 0 160 48" aria-hidden="true">
+        <defs>
+          <g id="poltrona">
+            <path
+              class="fill-velvet-deep"
+              d="M4 18.5a4.5 4.5 0 0 1 9 0V31h22V18.5a4.5 4.5 0 0 1 9 0V35.5c0 4-3 7.5-7 7.5H11c-4 0-7-3.5-7-7.5Z"
+            />
+            <rect class="fill-velvet" x="11" y="8" width="26" height="26" rx="6" />
+          </g>
+        </defs>
+        <use href="#poltrona" />
+        <ellipse class="fill-light" cx="80" cy="39" rx="24" ry="5" />
+        <use href="#poltrona" x="112" />
+      </svg>
+      <div class="max-w-96">
+        <h1 class="font-display text-xl leading-none font-extrabold italic">Este lugar não existe</h1>
+        <p class="mt-2">O endereço está errado ou mudou. O mapa da sala fica na página inicial.</p>
+      </div>
+      <a
+        class="grid min-h-12 place-items-center rounded-md border-b-4 border-velvet-deep bg-velvet px-4 pt-1 font-semibold text-night transition hover:bg-velvet-light active:translate-y-0.5"
+        href="/"
+        >Ver os lugares do show</a
+      >
+    </main>
+  </body>
+</html>

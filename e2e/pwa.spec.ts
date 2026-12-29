@@ -180,6 +180,12 @@ test('guarda só arquivos da própria loja, nunca o pagamento', async ({ page, s
   }
 })
 
+test('para quem já visitou, endereço errado também responde 404', async ({ page, site }) => {
+  await visit(page, site)
+  const response = await page.goto(`${site.url}nao-existe`)
+  expect(response?.status()).toBe(404)
+})
+
 test('o 3D já aberto uma vez continua disponível sem internet', async ({ page, site }) => {
   await visit(page, site)
   const canvas = page.getByRole('dialog').locator('canvas')
