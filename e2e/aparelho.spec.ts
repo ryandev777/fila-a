@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { button, goToCustomer, seat, shopUrl, test, title } from './shop'
+import { button, expectAccessible, goToCustomer, goToPix, seat, shopUrl, test, title } from './shop'
 
 const isOnTop = (page: Page, name: string) =>
   page.getByLabel(name).evaluate((field) => {
@@ -77,6 +77,26 @@ test.describe('áreas seguras do aparelho', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       expect(overflow).toBeLessThanOrEqual(0)
     })
+})
+
+test('um erro inesperado mostra uma saída em vez de uma página em branco', async ({ page }) => {
+  await goToPix(page, 'mock')
+  await page.evaluate(() => {
+    Array.prototype.map = () => {
+      throw new Error('Falha de teste')
+    }
+  })
+  await expect(page.getByRole('alert')).toContainText('nada foi cobrado')
+  await expect(title(page, 'A loja parou')).toBeVisible()
+  await page.evaluate(() => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    if (frame.contentWindow)
+      Array.prototype.map = (frame.contentWindow as unknown as typeof globalThis).Array.prototype.map
+    frame.remove()
+  })
+  await expectAccessible(page, 'erro inesperado')
+  await button(page, 'Recarregar a loja').click()
+  await expect(seat(page, 'C', 4)).toBeEnabled()
 })
 
 test('com o celular deitado, dá para preencher os dados e seguir', async ({ page }) => {

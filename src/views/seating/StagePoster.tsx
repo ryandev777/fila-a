@@ -28,7 +28,7 @@ export const StagePoster = ({
 }: StagePosterProps) => (
   <ViewTransition name={transitionName}>
     <header className={`@container relative overflow-hidden bg-curtain ${className}`}>
-      <div className="absolute inset-x-0 bottom-0 aspect-8/5 *:overflow-visible">
+      <div className="absolute inset-x-0 top-[max(1.5rem,calc(100%-62.5cqi))] aspect-8/5 *:overflow-visible">
         <StageView seat={seat} isPlaying={isPlaying} curtain={curtain} isBowing={isBowing} />
       </div>
       <TheaterLayer theater={theater} isPlaying={isPlaying} {...(curtain !== undefined && { curtain })} />
