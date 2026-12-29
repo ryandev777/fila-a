@@ -424,4 +424,3 @@ A loja não depende de nenhum MCP, e o token da gateway não passou por eles. Os
 Não há agregados nem repositórios. Com um fluxo só e sem banco de dados, eles seriam código sem uso.
 
 
-> **A preencher pelo autor antes da entrega:** quais partes do código leu, o que testou à mão, em quais aparelhos, e o que mudou por causa disso.
