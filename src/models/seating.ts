@@ -63,6 +63,8 @@ export const markAsTaken = (map: Row[], seatIds: string[]): Row[] =>
 
 const seatsById = new Map(rows.flatMap((row) => row.seats).map((seat) => [seat.id, seat]))
 
+export const hasSeat = (seatId: string) => seatsById.has(seatId)
+
 export const getSeat = (seatId: string) => {
   const seat = seatsById.get(seatId)
   if (!seat) throw new Error(`O lugar ${seatId} não existe na sala`)
