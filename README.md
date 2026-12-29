@@ -37,7 +37,7 @@ npm ci
 npm run dev
 ```
 
-A loja abre em <http://localhost:5173>, no modo de demonstração. Esse modo não precisa de token nem de configuração.
+A loja abre em <http://localhost:5173>, no modo de demonstração, sem configurar nenhuma chave. A gateway não oferece chave pública, então o único parâmetro que chega ao navegador é o `VITE_GATEWAY_MODE`. O token do modo de testes é secreto, opcional e fica só no proxy local.
 
 ### Modo de testes, com a gateway real
 
