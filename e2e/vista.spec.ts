@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { button, expectAccessible, seat, shopUrl, test, title } from './shop'
+import { button, expectAccessible, goToReview, seat, shopUrl, test, title } from './shop'
 
 type Stage = { frames: number; contexts: WebGL2RenderingContext[] }
 
@@ -172,6 +172,31 @@ test.describe('palco em 3D', () => {
       .toBe(true)
   })
 
+  test('o 3D que chega no meio da compra não interrompe os cliques', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.addInitScript(() => {
+      const start = document.startViewTransition.bind(document)
+      Object.assign(window, { transitions: 0 })
+      document.startViewTransition = (update) => {
+        ;(window as unknown as { transitions: number }).transitions++
+        return start(update)
+      }
+    })
+    const transitions = () => page.evaluate(() => (window as unknown as { transitions: number }).transitions)
+    const delivery = Promise.withResolvers<undefined>()
+    await page.route(/Theater/, async (route) => {
+      await delivery.promise
+      await route.continue()
+    })
+    await goToReview(page, 'mock')
+    const before = await transitions()
+    delivery.resolve(undefined)
+    await expect(page.locator('canvas')).toBeVisible()
+    expect(await transitions()).toBe(before)
+    await button(page, 'Gerar Pix').click()
+    await expect(title(page, 'Pague com Pix')).toBeFocused()
+  })
+
   test('arrastar a vista ao lado do mapa não prende a rolagem da página', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 })
     await page.goto(shopUrl('mock'))
@@ -182,20 +207,27 @@ test.describe('palco em 3D', () => {
 })
 
 test.describe('sem 3D', () => {
-  test('sem WebGL, o desenho assume e tudo continua funcionando', async ({ page }) => {
-    await removeWebGL(page)
-    await page.goto(shopUrl('mock'))
-    await openView(page)
-    await expect(scene(page)).toHaveCount(0)
-    await expect(view(page).locator('svg').first()).toBeVisible()
-    await expect(view(page)).not.toContainText('olhar em volta')
-    await expect(view(page)).toContainText('Fila C, a 4 metros do palco, bem no centro.')
-    await button(page, 'Ir para a C5, à direita').click()
-    await button(page, 'Escolher a C5 por R$ 90').click()
-    await button(page, 'Fechar').click()
-    await button(page, 'Continuar').click()
-    await expect(title(page, 'Seus dados')).toBeFocused()
-  })
+  for (const { reason, breakTheater } of [
+    { reason: 'sem WebGL', breakTheater: removeWebGL },
+    {
+      reason: 'sem o arquivo do 3D',
+      breakTheater: (page: Page) => page.route(/Theater/, (route) => route.abort()),
+    },
+  ])
+    test(`${reason}, o desenho assume e tudo continua funcionando`, async ({ page }) => {
+      await breakTheater(page)
+      await page.goto(shopUrl('mock'))
+      await openView(page)
+      await expect(scene(page)).toHaveCount(0)
+      await expect(view(page).locator('svg').first()).toBeVisible()
+      await expect(view(page)).not.toContainText('olhar em volta')
+      await expect(view(page)).toContainText('Fila C, a 4 metros do palco, bem no centro.')
+      await button(page, 'Ir para a C5, à direita').click()
+      await button(page, 'Escolher a C5 por R$ 90').click()
+      await button(page, 'Fechar').click()
+      await button(page, 'Continuar').click()
+      await expect(title(page, 'Seus dados')).toBeFocused()
+    })
 
   test('quando o navegador derruba o 3D, o desenho volta', async ({ page }) => {
     await watchStage(page)

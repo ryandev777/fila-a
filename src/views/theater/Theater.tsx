@@ -46,7 +46,7 @@ export type TheaterPlan = {
 
 export type TheaterProps = TheaterPlan & { isPlaying: boolean; curtain: number; isFullScreen: boolean }
 
-const Theater = ({
+export const Theater = ({
   hall,
   view,
   seats,
@@ -144,5 +144,3 @@ const Theater = ({
     </div>
   )
 }
-
-export default Theater

@@ -44,6 +44,7 @@
   --transition-duration-camera: 420ms;
   --ease-camera: cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  --animate-arm: arm var(--transition-duration-camera);
   --animate-play: play 395ms ease-in-out infinite alternate;
   --animate-curtain: curtain 1200ms cubic-bezier(0.6, 0, 0.2, 1) 300ms backwards;
   --animate-unfold: unfold 320ms ease-out;
@@ -52,6 +53,13 @@
   --animate-swell: swell 1579ms ease-in-out infinite;
   --animate-bow: bow 1100ms ease-in-out 600ms 2;
   --animate-toss: toss 900ms ease-out backwards;
+
+  @keyframes arm {
+    from,
+    to {
+      pointer-events: none;
+    }
+  }
 
   @keyframes curtain {
     from {

@@ -68,6 +68,25 @@ test.describe('compra no modo de demonstração', () => {
     await expect(button(page, 'Código copiado')).toBeVisible()
   })
 
+  for (const { name, reducedMotion } of [
+    { name: 'com animação', reducedMotion: 'no-preference' },
+    { name: 'com menos movimento', reducedMotion: 'reduce' },
+  ] as const)
+    test(`dois toques em "Revisar pedido" não geram o Pix sem conferir (${name})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion })
+      await goToCustomer(page, 'mock')
+      await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+      const box = (await button(page, 'Revisar pedido').boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+      await page.mouse.click(x, y)
+      await page.waitForTimeout(150)
+      await page.mouse.click(x, y)
+      await page.waitForTimeout(1500)
+      await expect(title(page, 'Confira o pedido')).toBeVisible()
+      await button(page, 'Gerar Pix').click()
+      await expect(title(page, 'Pague com Pix')).toBeFocused()
+    })
+
   test('leva ao primeiro campo com erro e mascara o celular', async ({ page }) => {
     await goToCustomer(page, 'mock')
     await page.getByLabel('E-mail').clear()
