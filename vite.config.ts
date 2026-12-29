@@ -7,6 +7,7 @@ const DEV_PORT = 5173
 const PREVIEW_PORT = 4173
 
 const MAX_REQUEST_BYTES = 4096
+const LAZY_THEATER_KILOBYTES = 950
 
 const allowedRoute =
   /^\/gateway-api\/payments(\/payments_[A-Za-z0-9]{1,64}\/(approve|decline|cancel|expire))?$/
@@ -55,6 +56,7 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: { chunkSizeWarningLimit: LAZY_THEATER_KILOBYTES },
     server: { port: DEV_PORT, strictPort: true, proxy: proxyFor(DEV_PORT) },
     preview: {
       port: PREVIEW_PORT,

@@ -9,6 +9,7 @@ import type { Listening } from './ListenButton'
 import { SeatFinder, type Finder } from './SeatFinder'
 import { SeatKey } from './SeatKey'
 import { SeatMap } from './SeatMap'
+import { SeatViewDialog, type SeatInView } from './SeatViewDialog'
 import { SelectionPanel, type Selection } from './SelectionPanel'
 
 type SeatingScreenProps = {
@@ -20,6 +21,7 @@ type SeatingScreenProps = {
   invite: (Invite & { hostNames: string }) | undefined
   isInviteOpen: boolean
   finder: Finder
+  view: SeatInView
   listening: Listening
   isOpening: boolean
   onToggle: (seatId: string) => void
@@ -36,6 +38,7 @@ export const SeatingScreen = ({
   invite,
   isInviteOpen,
   finder,
+  view,
   listening,
   isOpening,
   onToggle,
@@ -75,9 +78,22 @@ export const SeatingScreen = ({
     </main>
     <SelectionPanel
       {...selection}
+      view={view}
       isPlaying={listening.isPlaying}
       isOpening={isOpening}
       onContinue={onContinue}
     />
+    {view.isOpen && (
+      <SeatViewDialog
+        view={view}
+        seat={selection.previewSeat}
+        isChosen={selection.selectedSeats.includes(selection.previewSeat)}
+        isFull={selection.isFull}
+        maxSeats={selection.maxSeats}
+        listening={listening}
+        onToggle={onToggle}
+        onPreview={onPreview}
+      />
+    )}
   </Screen>
 )

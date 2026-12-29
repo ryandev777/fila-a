@@ -70,8 +70,10 @@ test.describe('lugares juntos', () => {
     await expect(page.getByRole('link', { name: 'Pular o mapa' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('complementary', { name: 'Resumo do pedido' })).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(button(page, 'Continuar')).toBeFocused()
+    for (const name of ['Ver do seu lugar', 'Continuar']) {
+      await page.keyboard.press('Tab')
+      await expect(button(page, name)).toBeFocused()
+    }
   })
 })
 

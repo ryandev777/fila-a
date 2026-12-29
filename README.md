@@ -2,7 +2,7 @@
 
 [![Testes](https://github.com/ryandev777/fila-a/actions/workflows/testes.yml/badge.svg)](https://github.com/ryandev777/fila-a/actions/workflows/testes.yml)
 
-Loja de ingressos para um show fictício, com mapa de lugares e pagamento por Pix em ambiente de testes. Antes de pagar, a pessoa vê o palco e ouve o quarteto do ponto de vista de cada poltrona.
+Loja de ingressos para um show fictício, com mapa de lugares e pagamento por Pix em ambiente de testes. Antes de pagar, a pessoa vê o palco em 3D e ouve o quarteto do ponto de vista de cada poltrona.
 
 Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
 
@@ -21,6 +21,7 @@ Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
 - [Erros](#erros)
 - [Segurança](#segurança)
 - [Interface e acessibilidade](#interface-e-acessibilidade)
+- [Palco em 3D](#palco-em-3d)
 - [Testes](#testes)
 - [Limites conhecidos](#limites-conhecidos)
 - [Itens que não se aplicam](#itens-que-não-se-aplicam)
@@ -81,6 +82,7 @@ npx wrangler pages deploy dist --project-name fila-a --branch main
 ## Roteiro rápido de avaliação
 
 1. No palco, clique em **Ouvir da C4** e passe pelas poltronas, de preferência com fone. A vista e o som mudam conforme a fila e o lado. As marcadas como "Seu" já são da pessoa de exemplo.
+   Clique em **Ver do seu lugar** para abrir o palco em 3D: arraste para olhar em volta e troque de poltrona pelos botões.
 2. Em **Quantos lugares juntos?**, escolha 3 e baixe o valor: o mapa acende o melhor grupo que cabe nele. Também dá para escolher poltrona por poltrona, até 5.
 3. Continue. Os dados vêm preenchidos; apague algum para ver a validação.
 4. Abra **Bastidores**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
@@ -92,27 +94,29 @@ npx wrangler pages deploy dist --project-name fila-a --branch main
 
 ## Tecnologias
 
-| Tecnologia                      | Uso                                                                                 |
-| ------------------------------- | ----------------------------------------------------------------------------------- |
-| React 19, Vite 8 e TypeScript 6 | Base da aplicação, com TypeScript em modo `strict`                                  |
-| Tailwind CSS 4                  | Estilos, com cores, fontes, espaços e movimento definidos em `src/views/tokens.css` |
-| React Hook Form e Zod           | Formulário e validação das entradas e das respostas da gateway                      |
-| qrcode.react                    | QR Code do Pix e do ingresso                                                        |
-| Vitest e Testing Library        | Testes de regras, hooks e telas                                                     |
-| Playwright e axe-core           | Fluxo completo e acessibilidade no navegador                                        |
+| Tecnologia                      | Uso                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| React 19, Vite 8 e TypeScript 6 | Base da aplicação, com TypeScript em modo `strict`                                    |
+| Tailwind CSS 4                  | Estilos, com cores, fontes, espaços e movimento definidos em `src/views/tokens.css`   |
+| React Hook Form e Zod           | Formulário e validação das entradas e das respostas da gateway                        |
+| qrcode.react                    | QR Code do Pix e do ingresso                                                          |
+| Three.js                        | Desenha o palco em 3D com a placa de vídeo, o que o CSS e o SVG não fazem             |
+| React Three Fiber               | Escreve a cena 3D como componentes React, com as mesmas props e o mesmo ciclo de vida |
+| Vitest e Testing Library        | Testes de regras, hooks e telas                                                       |
+| Playwright e axe-core           | Fluxo completo e acessibilidade no navegador                                          |
 
-Não há biblioteca de componentes, de áudio nem de PDF. A música é calculada em `src/models/quartet.ts` e tocada com a Web Audio API, e o PDF é montado em `src/models/pdf.ts`. As ilustrações são SVG feitos para o projeto, e as fontes Sansita e Hanken Grotesk ficam no próprio repositório, com suas licenças em `public/fonts`.
+Não há biblioteca de componentes, de animação, de áudio nem de PDF. As animações usam CSS, o `ViewTransition` do React e, no 3D, o próprio laço de quadros do React Three Fiber. A música é calculada em `src/models/quartet.ts` e tocada com a Web Audio API, e o PDF é montado em `src/models/pdf.ts`. As ilustrações são SVG feitos para o projeto, e as fontes Sansita e Hanken Grotesk ficam no próprio repositório, com suas licenças em `public/fonts`.
 
 ## Arquitetura
 
 O projeto segue o MVC, adaptado ao React:
 
-| Camada     | Pasta             | Responsabilidade                                                                                               |
-| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| Model      | `src/models`      | Regras de lugares e preços, validação, estados do checkout, clientes da gateway, som e PDF. Não importa React. |
-| View       | `src/views`       | Componentes e estilos. Recebem dados e ações por props e não fazem requisições.                                |
-| Controller | `src/controllers` | Hooks que tratam os eventos, chamam os models e entregam o estado pronto.                                      |
-| Composição | `src/App.tsx`     | Liga os controllers às views.                                                                                  |
+| Camada     | Pasta             | Responsabilidade                                                                                                                                 |
+| ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Model      | `src/models`      | Regras de lugares e preços, posição de cada poltrona na sala, validação, estados do checkout, clientes da gateway, som e PDF. Não importa React. |
+| View       | `src/views`       | Componentes e estilos. Recebem dados e ações por props e não fazem requisições.                                                                  |
+| Controller | `src/controllers` | Hooks que tratam os eventos, chamam os models e entregam o estado pronto.                                                                        |
+| Composição | `src/App.tsx`     | Liga os controllers às views.                                                                                                                    |
 
 No MVC clássico, o controller costuma escolher e atualizar a view. No React, a tela é uma função do estado, então aqui o controller é um hook que devolve estado e ações, e o `App.tsx` escolhe a tela.
 
@@ -122,8 +126,9 @@ O ESLint garante essas fronteiras: models não importam React nem as outras cama
 src/
   models/         regras, tipos, validação e estados
     gateway/      cliente HTTP, gateway de testes, simulador e tipos de erro
-  controllers/    checkout, lugares, busca, som, formulário, histórico, convite, bastidores e ingresso
+  controllers/    checkout, lugares, vista, busca, som, formulário, histórico, convite, bastidores e ingresso
   views/          uma pasta por tela, mais shared/
+    theater/      cena em 3D, baixada só quando vai aparecer
 e2e/              testes do fluxo completo
 public/_headers   cabeçalhos de segurança do deploy
 ```
@@ -254,13 +259,37 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 - **Leitores de tela:** campos com rótulo, estados anunciados e poltronas descritas por fila, número e preço.
 - **Movimento:** as animações são desligadas quando o sistema pede menos movimento.
 
+## Palco em 3D
+
+![Vista em tela cheia no celular: o quarteto no palco, a plateia da frente e os botões para trocar de poltrona](docs/vista.png)
+
+Cada uma das 42 poltronas tem a sua vista. No celular, o botão **Ver do seu lugar** abre a tela cheia. A partir de 720 px, a vista em 3D também aparece ao lado do mapa e no cartaz do checkout.
+
+**De onde sai a câmera.** `src/models/auditorium.ts` é a planta da sala: funções puras que transformam a distância da fila e o quanto a poltrona está fora do centro em posição, altura dos olhos e direção do olhar. O som usa a mesma planta, então o que se ouve combina com o que se vê. As views de `src/views/theater` só desenham o que o model calcula.
+
+**O que há na cena.** Tudo é geometria feita no projeto, com as cores de `tokens.css`. Os músicos e a plateia são os mesmos desenhos SVG da loja (`src/views/seating/shapes.ts`), recortados com espessura. Quem comprou antes aparece sentado, e as poltronas escolhidas ficam acesas.
+
+**Quando o 3D não vem.** O SVG original continua por baixo. Ele aparece enquanto o arquivo baixa e assume se faltar WebGL, se o arquivo não chegar ou se o navegador derrubar a placa de vídeo. Os músicos, o som, a troca de poltrona e a escolha continuam funcionando. O ingresso usa sempre o SVG, porque o PDF é gerado a partir dele.
+
+**Desempenho.**
+
+- O 3D fica em um arquivo separado, de 247 kB em gzip, fora do carregamento inicial. No celular, só baixa quando a pessoa abre a vista.
+- Um quadro só é desenhado quando algo muda. Com a cena parada ou a aba oculta, nada roda.
+- A densidade de pixels vai até 2, mesmo em telas com mais.
+- As 42 poltronas são três desenhos repetidos pela placa de vídeo, e não 42 objetos.
+- Só existe uma cena por vez, e a memória da placa é liberada ao sair.
+
+**Acessibilidade.** Um texto descreve cada vista, com a fila, a distância, o lado e quantas pessoas estão na frente. Dá para olhar em volta arrastando, tocando ou com as setas do teclado. Esc, **Fechar** e o Voltar do aparelho fecham a vista. Com menos movimento no sistema, a câmera troca sem viagem e nada se mexe sozinho.
+
+**Versão do Three.js.** Está fixa na 0.182 porque, a partir da 0.183, o React Three Fiber 9 faz o navegador mostrar um aviso de recurso antigo no console.
+
 ## Testes
 
 ```bash
 npm test
 ```
 
-Cobre os models (preços, validação, estados, cliente HTTP, tradução dos erros, busca de lugares, som e PDF), os controllers (trava de envio, tempo esgotado, resposta atrasada e espera do 429) e as telas.
+Cobre os models (preços, validação, estados, cliente HTTP, tradução dos erros, busca de lugares, planta da sala, som e PDF), os controllers (trava de envio, tempo esgotado, resposta atrasada e espera do 429) e as telas.
 
 ```bash
 npx playwright install chromium
@@ -275,6 +304,7 @@ Cobre, em desktop e celular:
 - o Voltar do navegador em cada etapa e o convite, de quem chama a quem recebe;
 - os Bastidores, a troca de pessoa e o download do ingresso em PDF;
 - o som de cada poltrona e a busca de lugares juntos;
+- o palco em 3D: olhar em volta, trocar de poltrona, parar de desenhar quando nada muda, liberar a memória e continuar funcionando sem WebGL;
 - a compra só com o teclado (desktop) e a acessibilidade das telas em 320, 768 e 1280 px, com o axe.
 
 O primeiro comando baixa o navegador e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token.
@@ -290,6 +320,7 @@ O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar 
 - **O endereço é inventado**, como o show, a sala e as pessoas.
 - **O convite não reserva o lugar.** Sem servidor, a poltrona continua livre até alguém comprar.
 - **O Avançar do navegador não muda de etapa.** Só os botões da loja avançam, porque conferem os dados.
+- **O 3D depende do aparelho.** Os testes usam WebGL por software. Falta medir a fluidez em celulares reais.
 - **Testada só no Chromium.** Faltam testes no Safari, no Firefox e com leitores de tela reais.
 
 ## Itens que não se aplicam

@@ -26,6 +26,12 @@
   --text-xl: clamp(1.875rem, 2.8vw, 2.25rem);
   --text-display: min(clamp(2rem, 1.2rem + 4vw, 3.5rem), 10.2cqi);
 
+  --text-shadow-outline:
+    1cqi 0 var(--color-curtain-front), -1cqi 0 var(--color-curtain-front), 0 1cqi var(--color-curtain-front),
+    0 -1cqi var(--color-curtain-front), 0.7cqi 0.7cqi var(--color-curtain-front),
+    -0.7cqi 0.7cqi var(--color-curtain-front), 0.7cqi -0.7cqi var(--color-curtain-front),
+    -0.7cqi -0.7cqi var(--color-curtain-front);
+
   --breakpoint-*: initial;
   --breakpoint-md: 45rem;
   --breakpoint-xl: 75rem;

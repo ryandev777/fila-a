@@ -9,6 +9,7 @@ import { useOpening } from './controllers/useOpening'
 import { useScreenFocus } from './controllers/useScreenFocus'
 import { useSeatFinder } from './controllers/useSeatFinder'
 import { useSeatSelection } from './controllers/useSeatSelection'
+import { useSeatView } from './controllers/useSeatView'
 import { useTicketFile } from './controllers/useTicketFile'
 import { useVisitor } from './controllers/useVisitor'
 import { concert } from './models/concert'
@@ -49,6 +50,13 @@ export const App = () => {
   const payment = 'payment' in state ? state.payment : undefined
   const clipboard = useClipboard(payment?.pixCode)
 
+  const seatView = useSeatView({
+    rows,
+    seat: (screen !== 'seats' && lastChosenSeat) || selection.previewSeat,
+    marks: { selectedIds, ownIds: visitor.ownSeatIds, hostIds: invite?.hostIds ?? [] },
+    isReady: !isOpening,
+  })
+
   const { selectedSeats, seatNames, total } = selection
   const order = { titleRef, seatNames, total }
   const failure = 'kind' in state ? state.kind : undefined
@@ -71,13 +79,15 @@ export const App = () => {
     leaveResult()
   }
   const goBack = () => {
-    if (backstage.isOpen) backstage.close()
+    if (seatView.isOpen) seatView.close()
+    else if (backstage.isOpen) backstage.close()
     else if (visitor.isOpen) visitor.close()
     else if (isReleased || state.status === 'approved') leaveResult()
     else return checkout.goBack()
     return true
   }
-  useBackButton(checkout.depth + Number(visitor.isOpen) + Number(backstage.isOpen), goBack)
+  const layers = [visitor.isOpen, backstage.isOpen, seatView.isOpen].filter(Boolean).length
+  useBackButton(checkout.depth + layers, goBack)
 
   const [newestTicket] = visitor.tickets
   const ticketFile = useTicketFile()
@@ -110,6 +120,7 @@ export const App = () => {
           invite={invite}
           isInviteOpen={!!invite && !visitor.takenSeatIds.includes(invite.seatId)}
           finder={finder}
+          view={seatView}
           listening={listening}
           isOpening={isOpening}
           onToggle={toggle}
@@ -136,6 +147,7 @@ export const App = () => {
       <StageScreen
         concertName={concert.name}
         seat={lastChosenSeat}
+        theater={seatView.inlineTheater}
         isPlaying={isWaiting}
         curtain={isReleased ? 1 : screen === 'pix' ? deadline.elapsed : 0}
       >

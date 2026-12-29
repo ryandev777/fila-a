@@ -1,12 +1,15 @@
 import { ViewTransition } from 'react'
 import type { Seat } from '../../models/seating'
 import { ConcertName } from '../concert/ConcertName'
+import type { TheaterPlan } from '../theater/Theater'
+import { TheaterLayer } from '../theater/TheaterLayer'
 import { StageView } from './StageView'
 
 type StagePosterProps = {
   className: string
   concertName: string
   seat: Seat
+  theater?: TheaterPlan | undefined
   isPlaying?: boolean
   curtain?: number
   isBowing?: boolean
@@ -17,7 +20,8 @@ export const StagePoster = ({
   className,
   concertName,
   seat,
-  isPlaying,
+  theater,
+  isPlaying = false,
   curtain,
   isBowing,
   transitionName,
@@ -27,7 +31,10 @@ export const StagePoster = ({
       <div className="absolute inset-x-0 bottom-0 aspect-8/5 *:overflow-visible">
         <StageView seat={seat} isPlaying={isPlaying} curtain={curtain} isBowing={isBowing} />
       </div>
-      <div className="relative p-5 [--text-display:10.2cqi] xl:p-8">
+      <TheaterLayer theater={theater} isPlaying={isPlaying} {...(curtain !== undefined && { curtain })} />
+      <div
+        className={`pointer-events-none relative p-5 [--text-display:10.2cqi] xl:p-8 ${theater ? 'text-shadow-outline' : ''}`}
+      >
         <ConcertName>{concertName}</ConcertName>
       </div>
     </header>

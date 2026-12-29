@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import type { Seat } from '../../models/seating'
 import { Brand } from '../shared/Brand'
 import { Screen } from '../shared/Screen'
+import type { TheaterPlan } from '../theater/Theater'
 import { StagePoster } from './StagePoster'
 
 type StageScreenProps = {
   concertName: string
   seat: Seat
+  theater: TheaterPlan | undefined
   isPlaying: boolean
   curtain: number
   children: ReactNode
