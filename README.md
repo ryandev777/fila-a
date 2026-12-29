@@ -400,6 +400,29 @@ O desafio pede a solução sem back-end, então estes itens da lista de entrega 
 
 **Validação feita com a ferramenta:** testes automatizados, tipos, lint, axe, leitura dos QR Codes gerados, medição do limite do proxy e busca pelo token no build. Um exemplo do que isso encontrou: na conferência com a gateway real, um clique em "Aprovar" não foi enviado. A investigação mostrou que cliques feitos logo após a abertura do Pix se perdiam; o problema ganhou um teste e foi corrigido. Outro: ao rodar os testes no WebKit, apareceu que dois toques rápidos em "Revisar pedido" geravam o Pix sem a pessoa conferir. O defeito vinha da primeira versão e também ganhou teste e correção.
 
+### Método de trabalho
+
+**Desenvolvimento assistido por IA.** O autor definiu os requisitos, a arquitetura e as regras, escolheu entre as propostas e pediu mudanças pelo caminho. A IA escreveu o código em partes pequenas e indicou os arquivos e a mensagem de cada commit. Os commits são todos do autor, e cada publicação esperou a autorização dele.
+
+**MCP (Model Context Protocol).** É o padrão que liga a IA a ferramentas externas. Neste projeto, serviu para:
+
+- abrir o navegador e ler o desafio e as documentações da gateway e da Cloudflare;
+- desenhar na conversa o esboço das telas, antes de existir código;
+- iniciar e acompanhar a sessão na nuvem que fez o 3D, o PWA e as melhorias no celular.
+
+A loja não depende de nenhum MCP, e o token da gateway não passou por eles. Os testes no navegador usam o Playwright, sem MCP.
+
+**TDD.** A regra foi escrever o teste antes do código e vê-lo falhar pelo motivo certo. Ela valeu para preços, limites, validação, estados do checkout, gateway e correção de defeitos. Um exemplo é o teste "com os Bastidores abertos, o Esc fecha só a vista", em `e2e/vista.spec.ts`: ele reproduziu o defeito antes da correção. Aparência e animações não seguiram TDD e foram conferidas em capturas de tela.
+
+**DDD, só em parte.** O projeto usa algumas ideias do Domain-Driven Design:
+
+- **Linguagem do assunto:** o código fala de poltrona (`Seat`), fila (`Row`), convite (`Invite`) e pagamento (`Payment`), como a tela.
+- **Domínio isolado:** as regras ficam em `src/models`, sem React, e o ESLint garante isso.
+- **Tradução na fronteira:** `stagingGateway.ts` confere a resposta da API e a converte para os tipos da loja. O resto do código não conhece o formato da gateway.
+- **Estados explícitos:** o checkout é uma união de estados, então não existe, por exemplo, um pagamento aprovado sem pagamento.
+
+Não há agregados nem repositórios. Com um fluxo só e sem banco de dados, eles seriam código sem uso.
+
 ### Como o código foi revisado pelo autor
 
 > **A preencher pelo autor antes da entrega:** quais partes do código leu, o que testou à mão, em quais aparelhos, e o que mudou por causa disso.
