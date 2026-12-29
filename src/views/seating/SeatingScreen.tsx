@@ -1,7 +1,9 @@
 import type { Ref } from 'react'
 import type { Concert } from '../../models/concert'
+import type { Invite } from '../../models/invite'
 import type { Row } from '../../models/seating'
 import { ConcertHeader } from '../concert/ConcertHeader'
+import { InviteStub } from '../shared/InviteStub'
 import { Screen } from '../shared/Screen'
 import type { Listening } from './ListenButton'
 import { SeatFinder, type Finder } from './SeatFinder'
@@ -15,6 +17,8 @@ type SeatingScreenProps = {
   rows: Row[]
   selection: Selection
   ownIds: string[]
+  invite: (Invite & { hostNames: string }) | undefined
+  isInviteOpen: boolean
   finder: Finder
   listening: Listening
   isOpening: boolean
@@ -29,6 +33,8 @@ export const SeatingScreen = ({
   rows,
   selection,
   ownIds,
+  invite,
+  isInviteOpen,
   finder,
   listening,
   isOpening,
@@ -40,19 +46,32 @@ export const SeatingScreen = ({
     <main
       className={`@container grid grow content-start gap-5 overflow-clip pb-8 transition-colors duration-camera xl:grid-cols-[minmax(15rem,1fr)_auto] xl:grid-rows-[auto_1fr_auto] xl:gap-y-8 xl:p-8 ${listening.isPlaying ? 'bg-night' : 'bg-room'}`}
     >
-      <ConcertHeader concert={concert} titleRef={titleRef} />
+      <ConcertHeader concert={concert} titleRef={titleRef}>
+        {invite && isInviteOpen && (
+          <section className="mt-4 max-w-96" aria-label="Convite">
+            <InviteStub seatId={invite.seatId}>
+              <p className="font-semibold">Chamaram você para o lado</p>
+              <p className="text-sm">
+                Quem chamou já tem {invite.hostNames}. A&nbsp;{invite.seatId} está livre, mas ainda não
+                reservada.
+              </p>
+            </InviteStub>
+          </section>
+        )}
+      </ConcertHeader>
       <SeatFinder {...finder} />
       <SeatMap
         rows={rows}
         selectedIds={selection.selectedSeats.map((seat) => seat.id)}
         ownIds={ownIds}
+        hostIds={invite?.hostIds ?? []}
         isFull={selection.isFull}
         previewId={selection.previewSeat.id}
         listening={listening}
         onToggle={onToggle}
         onPreview={onPreview}
       />
-      <SeatKey hasOwnSeats={ownIds.length > 0} />
+      <SeatKey hasOwnSeats={ownIds.length > 0} hasHost={!!invite} />
     </main>
     <SelectionPanel
       {...selection}

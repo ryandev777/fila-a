@@ -1,5 +1,6 @@
 import type { ComponentProps, Ref } from 'react'
 import type { TicketDetails } from '../../models/visitors'
+import type { Inviter } from '../result/InviteSender'
 import { Ticket, type TicketFile } from '../result/Ticket'
 import { ScreenTitle } from '../shared/ScreenTitle'
 import { TextButton } from '../shared/TextButton'
@@ -11,6 +12,7 @@ type TicketsScreenProps = ComponentProps<typeof VisitorSeats> & {
   tickets: TicketDetails[]
   history: TicketDetails[]
   file: TicketFile
+  inviter: Inviter
   onClose: () => void
 }
 
@@ -19,6 +21,7 @@ export const TicketsScreen = ({
   tickets,
   history,
   file,
+  inviter,
   onClose,
   ...people
 }: TicketsScreenProps) => (
@@ -32,7 +35,7 @@ export const TicketsScreen = ({
     <VisitorSeats {...people} />
     <div className="grid content-start gap-5 xl:col-start-1 xl:row-span-2 xl:row-start-2">
       {tickets.map((ticket) => (
-        <Ticket key={ticket.id} ticket={ticket} file={file} />
+        <Ticket key={ticket.id} ticket={ticket} file={file} inviter={inviter} />
       ))}
       {!tickets.length && (
         <p className="rounded-md border-2 border-dashed border-room-line p-5">

@@ -12,13 +12,13 @@ import {
 
 const FIRST_PREVIEW_ID = 'C4'
 
-export const useSeatSelection = (boughtIds: string[]) => {
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [previewId, setPreviewId] = useState(FIRST_PREVIEW_ID)
+export const useSeatSelection = (takenIds: string[], invitedId: string | undefined) => {
+  const [selectedIds, setSelectedIds] = useState(invitedId ? [invitedId] : [])
+  const [previewId, setPreviewId] = useState(invitedId ?? FIRST_PREVIEW_ID)
   const selectedSeats = selectedIds.map(getSeat)
 
   return {
-    rows: markAsTaken(rows, boughtIds),
+    rows: markAsTaken(rows, takenIds),
     selectedSeats,
     lastChosenSeat: selectedSeats.at(-1),
     seatNames: describeSeats(selectedIds),

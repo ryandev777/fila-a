@@ -20,7 +20,7 @@ const save = (pdf: File) => {
 const share = (pdf: File, ticket: TicketDetails) =>
   navigator.share({ files: [pdf], title: `Ingresso para ${ticket.concert.name}` })
 
-const gaveUp = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
+export const gaveUp = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
 export const useTicketFile = () => {
   const [canShare] = useState(acceptsPdf)

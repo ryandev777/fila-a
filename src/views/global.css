@@ -16,6 +16,14 @@
   font-display: swap;
 }
 
+@utility stub {
+  background:
+    radial-gradient(circle at 4.5rem 0, transparent 0.5rem, var(--color-light) 0.53rem) top / 100% 51%
+      no-repeat,
+    radial-gradient(circle at 4.5rem 100%, transparent 0.5rem, var(--color-light) 0.53rem) bottom / 100% 51%
+      no-repeat;
+}
+
 @layer base {
   html {
     scroll-padding-block: 3.75rem 8rem;

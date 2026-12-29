@@ -3,6 +3,7 @@ import { useBackstage } from './controllers/useBackstage'
 import { useCheckout } from './controllers/useCheckout'
 import { useClipboard } from './controllers/useClipboard'
 import { useCustomerForm } from './controllers/useCustomerForm'
+import { useInvite } from './controllers/useInvite'
 import { useListening } from './controllers/useListening'
 import { useOpening } from './controllers/useOpening'
 import { useScreenFocus } from './controllers/useScreenFocus'
@@ -29,9 +30,11 @@ import { TicketsScreen } from './views/tickets/TicketsScreen'
 
 export const App = () => {
   const backstage = useBackstage(gateway)
-  const visitor = useVisitor()
+  const { received: invite, ...inviter } = useInvite()
+  const visitor = useVisitor(invite)
   const { rows, toggle, choose, preview, startOver, lastChosenSeat, ...selection } = useSeatSelection(
-    visitor.boughtSeatIds,
+    visitor.takenSeatIds,
+    invite?.seatId,
   )
   const { reset: resetFinder, ...finder } = useSeatFinder(rows, choose)
   const { stop: stopListening, ...listening } = useListening(selection.previewSeat)
@@ -90,6 +93,7 @@ export const App = () => {
           tickets={visitor.tickets}
           history={visitor.history}
           file={ticketFile}
+          inviter={inviter}
           onSwitch={switchVisitor}
           onClose={visitor.close}
         />
@@ -103,6 +107,8 @@ export const App = () => {
           rows={rows}
           selection={selection}
           ownIds={visitor.ownSeatIds}
+          invite={invite}
+          isInviteOpen={!!invite && !visitor.takenSeatIds.includes(invite.seatId)}
           finder={finder}
           listening={listening}
           isOpening={isOpening}
@@ -121,6 +127,7 @@ export const App = () => {
           titleRef={titleRef}
           ticket={newestTicket}
           file={ticketFile}
+          inviter={inviter}
           onStartOver={leaveResult}
         />
       )

@@ -7,6 +7,7 @@ type SeatMapProps = {
   rows: Row[]
   selectedIds: string[]
   ownIds: string[]
+  hostIds: string[]
   isFull: boolean
   previewId: string
   listening: Listening
@@ -26,6 +27,7 @@ export const SeatMap = ({
   rows,
   selectedIds,
   ownIds,
+  hostIds,
   isFull,
   previewId,
   listening,
@@ -33,14 +35,17 @@ export const SeatMap = ({
   onPreview,
 }: SeatMapProps) => {
   const stateOf = (seat: Seat): ArmchairState => {
-    if (seat.isTaken) return ownIds.includes(seat.id) ? 'mine' : 'taken'
+    if (ownIds.includes(seat.id)) return 'mine'
+    if (hostIds.includes(seat.id)) return 'host'
+    if (seat.isTaken) return 'taken'
     if (selectedIds.includes(seat.id)) return 'chosen'
     return isFull ? 'blocked' : 'free'
   }
 
   const describeState = (seat: Seat) => {
     if (!seat.isTaken) return seat.price
-    return ownIds.includes(seat.id) ? 'já é seu' : 'ocupado'
+    if (ownIds.includes(seat.id)) return 'já é seu'
+    return hostIds.includes(seat.id) ? 'de quem chamou você' : 'ocupado'
   }
 
   return (

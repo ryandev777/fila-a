@@ -1,5 +1,6 @@
 import { concert, type Concert } from './concert'
 import type { CustomerFields } from './customer'
+import type { Invite } from './invite'
 import { formatCents } from './money'
 import { calculateTotalCents, describeRows, describeSeats, getSeat } from './seating'
 
@@ -31,6 +32,13 @@ const regional: Concert = {
   city,
 }
 
+export const guest: Visitor = {
+  id: 'sem-conta',
+  name: 'Sem conta',
+  contact: { name: '', email: '', phone: '' },
+  purchases: [],
+}
+
 export const visitors: Visitor[] = [
   {
     id: 'rita',
@@ -57,7 +65,7 @@ export const visitors: Visitor[] = [
     contact: { name: 'Lia Fontes', email: 'lia@exemplo.com', phone: '(31) 97777-4410' },
     purchases: [{ id: 'payments_3dd6f81b25e09c7a', concert: trio, seatIds: ['H3'], holder: 'Lia Fontes' }],
   },
-  { id: 'sem-conta', name: 'Sem conta', contact: { name: '', email: '', phone: '' }, purchases: [] },
+  guest,
 ]
 
 export const isUpcoming = (purchase: Purchase) => purchase.concert === concert
@@ -95,4 +103,4 @@ export const describePurchase = ({ id, concert, seatIds, holder }: Purchase) => 
   }
 }
 
-export type TicketDetails = ReturnType<typeof describePurchase>
+export type TicketDetails = ReturnType<typeof describePurchase> & { invite?: Invite | undefined }
