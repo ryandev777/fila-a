@@ -92,12 +92,12 @@ Os arquivos de `assets/` mudam de nome quando mudam de conteúdo, então o naveg
    Clique em **Ver do seu lugar** para abrir o palco em 3D: arraste para olhar em volta e troque de poltrona pelos botões.
 2. Em **Quantos lugares juntos?**, escolha 3 e baixe o valor: o mapa acende o melhor grupo que cabe nele. Também dá para escolher poltrona por poltrona, até 5.
 3. Continue. Os dados vêm preenchidos; apague algum para ver a validação.
-4. Abra **Bastidores**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
+4. Abra **Área dev**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
 5. Na tela do Pix, use **Simular retorno da gateway** para aprovar, recusar ou expirar. Cancelar é uma ação do cliente.
 6. Com o Pix aprovado, baixe o ingresso em PDF. Em **Ingressos**, veja o histórico e troque de pessoa.
 7. Embaixo do ingresso, use **Chamar alguém** e abra o link em outra aba, ou veja [um convite pronto](https://fila-a.pages.dev/?lugar=C5&com=C4).
 
-![Bastidores abertos, com uma falha provocada e a loja contando o tempo para tentar de novo](docs/bastidores.png)
+![Área dev aberta, com uma falha provocada e a loja contando o tempo para tentar de novo](docs/area-dev.png)
 
 ## Tecnologias
 
@@ -136,7 +136,7 @@ O ESLint garante essas fronteiras: models não importam React nem as outras cama
 src/
   models/         regras, tipos, validação e estados
     gateway/      cliente HTTP, gateway de testes, simulador e tipos de erro
-  controllers/    checkout, lugares, vista, busca, som, formulário, histórico, convite, bastidores, ingresso,
+  controllers/    checkout, lugares, vista, busca, som, formulário, histórico, convite, área dev, ingresso,
                   instalação, conexão e versão nova
   views/          uma pasta por tela, mais shared/
     theater/      cena em 3D, baixada só quando vai aparecer
@@ -182,7 +182,7 @@ A versão publicada é estática e não tem onde guardar o token. Por isso, ela 
 
 ### Conferência na gateway real
 
-Em 29/12/2026, com um token de teste e dados inventados, a criação respondeu 201 (`status: pending`, `environment: staging`, `simulated: true`). As ações de aprovar, recusar, cancelar e expirar responderam 200 com o status esperado. As requisições saíram do navegador sem o cabeçalho `Authorization`, e o proxy recusou `/gateway-api/balance` com 404. [O vídeo](docs/compra-na-gateway.mp4) mostra uma compra feita nesse ambiente, com as chamadas no painel Bastidores.
+Em 29/12/2026, com um token de teste e dados inventados, a criação respondeu 201 (`status: pending`, `environment: staging`, `simulated: true`). As ações de aprovar, recusar, cancelar e expirar responderam 200 com o status esperado. As requisições saíram do navegador sem o cabeçalho `Authorization`, e o proxy recusou `/gateway-api/balance` com 404. [O vídeo](docs/compra-na-gateway.mp4) mostra uma compra feita nesse ambiente, com as chamadas no painel Área dev.
 
 Os testes automatizados não dependem da gateway real.
 
@@ -236,7 +236,7 @@ Cada falha vira um tipo próprio, com título, explicação e próximo passo. Ne
 
 Um erro inesperado do próprio código não deixa a página em branco: a loja mostra que parou, diz que nada foi cobrado e oferece **Recarregar a loja**.
 
-Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bastidores** provocam cada uma dessas falhas no modo de demonstração e listam as chamadas feitas, sem dados pessoais. No modo de testes, só listam as chamadas.
+Se a falha acontece com o Pix já aberto, ele continua aberto na tela. A **Área dev** provoca cada uma dessas falhas no modo de demonstração e lista as chamadas feitas, sem dados pessoais. No modo de testes, só lista as chamadas.
 
 ## Segurança
 
@@ -269,7 +269,7 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 - **Ouvir do seu lugar:** o som é mais forte e aberto na frente, mais suave e estreito no fundo, e cada instrumento vem do lado certo. Só toca depois do clique e para ao sair do mapa.
 - **Lugares juntos:** a busca mostra o melhor grupo de cada fila, começando pelo mais perto do palco e do centro.
 - **Chamar alguém para o lado:** o ingresso gera um link que abre o mapa com o lugar vizinho já escolhido e quem chamou sentado ao lado. No celular, o mapa já abre com a poltrona à vista, e o link leva título e imagem para a conversa.
-- **Voltar do navegador:** anda uma etapa por vez, sem perder o pedido, e fecha Ingressos e Bastidores. Com o Pix aberto, fica na tela e explica como cancelar.
+- **Voltar do navegador:** anda uma etapa por vez, sem perder o pedido, e fecha os painéis Ingressos e Área dev. Com o Pix aberto, fica na tela e explica como cancelar.
 - **Ingresso em PDF:** traz endereço, horários, lugares, valor e QR Code, com texto que pode ser buscado e lido por leitor de tela.
 - **Responsiva a partir de 320 px**, sem rolagem lateral e com o botão de seguir sempre à vista, também com o celular deitado.
 - **Bordas e teclado do celular:** os botões ficam fora da barra de gestos e do recorte da tela. Com o teclado aberto, o campo em uso e o botão de seguir continuam visíveis no Android.
@@ -339,7 +339,7 @@ Cobre, em desktop e celular:
 - os erros 401, 429 e 500, o tempo esgotado e a queda de rede;
 - o clique duplo, inclusive o que cai na tela seguinte, o fim do prazo e as regras do proxy;
 - o Voltar do navegador em cada etapa e o convite, de quem chama a quem recebe;
-- os Bastidores, a troca de pessoa e o download do ingresso em PDF;
+- a Área dev, a troca de pessoa e o download do ingresso em PDF;
 - o som de cada poltrona e a busca de lugares juntos;
 - o palco em 3D: olhar em volta, trocar de poltrona, parar de desenhar quando nada muda, liberar a memória e continuar funcionando sem WebGL;
 - o PWA, com dois builds de verdade: instalação, compra sem internet, versão nova que espera o clique, Pix aberto em outra aba e o que fica guardado;
@@ -415,7 +415,7 @@ O desafio pede a solução sem back-end, então estes itens da lista de entrega 
 
 A loja não depende de nenhum MCP, e o token da gateway não passou por nenhum deles. Os testes no navegador usam o Playwright, sem MCP.
 
-**TDD.** A regra foi escrever o teste antes do código e vê-lo falhar pelo motivo certo. Ela valeu para preços, limites, validação, estados do checkout, gateway e correção de defeitos. Um exemplo é o teste "com os Bastidores abertos, o Esc fecha só a vista", em `e2e/vista.spec.ts`: ele reproduziu o defeito antes da correção. Aparência e animações não seguiram TDD e foram conferidas em capturas de tela.
+**TDD.** A regra foi escrever o teste antes do código e vê-lo falhar pelo motivo certo. Ela valeu para preços, limites, validação, estados do checkout, gateway e correção de defeitos. Um exemplo é o teste "com a Área dev aberta, o Esc fecha só a vista", em `e2e/vista.spec.ts`: ele reproduziu o defeito antes da correção. Aparência e animações não seguiram TDD e foram conferidas em capturas de tela.
 
 **DDD, só em parte.** O projeto usa algumas ideias do Domain-Driven Design:
 
