@@ -59,7 +59,7 @@ describe('mapa de lugares', () => {
     await userEvent.hover(seat(/Fila H, lugar 3/))
     expect(caption()).toBe('Vista da H3, a 9 metros do palco')
 
-    for (const stop of ['Ingressos de Rita', 'Bastidores']) {
+    for (const stop of ['Ingressos de Rita', 'Área dev']) {
       await userEvent.tab()
       expect(document.activeElement?.textContent).toBe(stop)
     }
@@ -412,33 +412,33 @@ describe('resultado do pagamento', () => {
   })
 })
 
-describe('bastidores', () => {
+describe('área dev', () => {
   const failure = (name: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name })
 
   it('abre com foco no título e fecha com Esc devolvendo o foco', async () => {
     render(<App />)
-    await userEvent.click(button('Bastidores'))
-    expect(document.activeElement).toBe(title('Bastidores'))
-    expect(button('Bastidores').getAttribute('aria-expanded')).toBe('true')
+    await userEvent.click(button('Área dev'))
+    expect(document.activeElement).toBe(title('Área dev'))
+    expect(button('Área dev').getAttribute('aria-expanded')).toBe('true')
 
     await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('region', { name: 'Bastidores' })).toBeNull()
-    expect(document.activeElement).toBe(button('Bastidores'))
+    expect(screen.queryByRole('region', { name: 'Área dev' })).toBeNull()
+    expect(document.activeElement).toBe(button('Área dev'))
   })
 
   it('fecha com Esc fora do painel sem tirar o foco da poltrona', async () => {
     render(<App />)
-    await userEvent.click(button('Bastidores'))
+    await userEvent.click(button('Área dev'))
     await userEvent.click(seat(/Fila C, lugar 4/))
     await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('region', { name: 'Bastidores' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Área dev' })).toBeNull()
     expect(document.activeElement).toBe(seat(/Fila C, lugar 4/))
   })
 
   it('provoca a falha escolhida uma vez e mostra as chamadas', async () => {
     acceptPayments()
     await goToReview()
-    await userEvent.click(button('Bastidores'))
+    await userEvent.click(button('Área dev'))
     await userEvent.click(failure(/Fora do ar/))
     await userEvent.click(button('Gerar Pix'))
     expect((await screen.findByRole('alert', {}, { timeout: 2000 })).textContent).toMatch(/fora do ar/)

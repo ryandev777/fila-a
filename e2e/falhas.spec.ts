@@ -140,10 +140,10 @@ test.describe('falhas da gateway, com a rede interceptada', () => {
   })
 })
 
-test.describe('bastidores', () => {
+test.describe('área dev', () => {
   test('na demonstração, provoca a falha escolhida e mostra a recuperação', async ({ page, isMobile }) => {
     await goToReview(page, 'mock')
-    await button(page, 'Bastidores').click()
+    await button(page, 'Área dev').click()
     await page.getByText('Queda de conexão').click()
     if (isMobile) await button(page, 'Voltar à loja').click()
     await button(page, 'Gerar Pix').click()
@@ -151,7 +151,7 @@ test.describe('bastidores', () => {
     await button(page, 'Gerar outro Pix').click()
     await expect(title(page, 'Pague com Pix')).toBeFocused()
 
-    if (isMobile) await button(page, 'Bastidores').click()
+    if (isMobile) await button(page, 'Área dev').click()
     const calls = page.getByRole('list', { name: 'Chamadas à gateway' }).getByRole('listitem')
     await expect(calls).toHaveText([/Criar pagamento.*criado/, /Criar pagamento.*queda de conexão/])
   })
@@ -159,9 +159,9 @@ test.describe('bastidores', () => {
   test('no ambiente de testes, só mostra as chamadas reais', async ({ page }) => {
     await intercept(page, acceptCreation)
     await goToPix(page, 'staging')
-    await button(page, 'Bastidores').click()
+    await button(page, 'Área dev').click()
     await expect(page.getByRole('radio')).toHaveCount(0)
-    const calls = page.getByRole('region', { name: 'Bastidores' })
+    const calls = page.getByRole('region', { name: 'Área dev' })
     await expect(calls.getByRole('listitem')).toHaveText([/Criar pagamento.*criado/])
     await expect(calls).not.toContainText(/Rita|exemplo|payments_/)
   })

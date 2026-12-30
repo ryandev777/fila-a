@@ -1,4 +1,4 @@
-import type { GatewayCall } from '../../models/backstage'
+import type { GatewayCall } from '../../models/devArea'
 import { failureLabels } from './failureLabels'
 
 const actions: Record<GatewayCall['action'], { name: string; route: string; done: string }> = {

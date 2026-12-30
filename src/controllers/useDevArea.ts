@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { describeDuration, rehearseFailure, type GatewayCall } from '../models/backstage'
+import { describeDuration, rehearseFailure, type GatewayCall } from '../models/devArea'
 import { GatewayError, type GatewayErrorKind } from '../models/gateway/errors'
 import type { PaymentGateway } from '../models/payment'
 
 const VISIBLE_CALLS = 8
 
-export const useBackstage = (gateway: PaymentGateway) => {
+export const useDevArea = (gateway: PaymentGateway) => {
   const [isOpen, setIsOpen] = useState(false)
   const [failure, setFailure] = useState<GatewayErrorKind>()
   const [calls, setCalls] = useState<GatewayCall[]>([])

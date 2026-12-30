@@ -2,7 +2,7 @@ import { concert } from '../models/concert'
 import { gateway } from '../models/gateway'
 import type { Visitor } from '../models/visitors'
 import { useBackButton } from './useBackButton'
-import { useBackstage } from './useBackstage'
+import { useDevArea } from './useDevArea'
 import { useCheckout } from './useCheckout'
 import { useClipboard } from './useClipboard'
 import { useCustomerForm } from './useCustomerForm'
@@ -16,7 +16,7 @@ import { useSeatView } from './useSeatView'
 import { useVisitor } from './useVisitor'
 
 export const useShop = () => {
-  const backstage = useBackstage(gateway)
+  const devArea = useDevArea(gateway)
   const { received: invite, ...inviter } = useInvite()
   const visitor = useVisitor(invite)
   const { rows, toggle, choose, preview, startOver, lastChosenSeat, ...selection } = useSeatSelection(
@@ -28,7 +28,7 @@ export const useShop = () => {
   const isOpening = useOpening()
   const selectedIds = selection.selectedSeats.map((seat) => seat.id)
   const { customer, fields, fill, submit } = useCustomerForm(visitor.contact)
-  const checkout = useCheckout(backstage.gateway, (id) =>
+  const checkout = useCheckout(devArea.gateway, (id) =>
     visitor.addPurchase({ id, concert, seatIds: selectedIds, holder: customer?.name ?? '' }),
   )
   const { state, screen, goTo } = checkout
@@ -53,17 +53,17 @@ export const useShop = () => {
 
   const goBack = () => {
     if (seatView.isOpen) seatView.close()
-    else if (backstage.isOpen) backstage.close()
+    else if (devArea.isOpen) devArea.close()
     else if (visitor.isOpen) visitor.close()
     else if (isReleased || state.status === 'approved') leaveResult()
     else return checkout.goBack()
     return true
   }
-  const layers = [visitor.isOpen, backstage.isOpen, seatView.isOpen].filter(Boolean).length
+  const layers = [visitor.isOpen, devArea.isOpen, seatView.isOpen].filter(Boolean).length
   useBackButton(checkout.depth + layers, goBack)
 
   return {
-    backstage,
+    devArea,
     invite,
     inviter,
     visitor,
@@ -98,7 +98,7 @@ export const useShop = () => {
 
     openTickets: () => {
       stopListening()
-      backstage.close()
+      devArea.close()
       visitor.open()
     },
     switchVisitor: ({ id, contact }: Visitor) => {

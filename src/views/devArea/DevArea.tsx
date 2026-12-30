@@ -12,11 +12,11 @@ const introductions: Record<GatewayMode, string> = {
   staging: 'Estas chamadas vão de verdade para o ambiente de testes.',
 }
 
-type BackstageProps = ComponentProps<typeof AudienceView> &
+type DevAreaProps = ComponentProps<typeof AudienceView> &
   ComponentProps<typeof FailureBoard> &
   ComponentProps<typeof CallSheet> & { panelRef: Ref<HTMLElement>; mode: GatewayMode; onClose: () => void }
 
-export const Backstage = ({
+export const DevArea = ({
   panelRef,
   mode,
   rows,
@@ -27,18 +27,18 @@ export const Backstage = ({
   calls,
   maxRequests,
   onClose,
-}: BackstageProps) => (
+}: DevAreaProps) => (
   <section
     ref={panelRef}
-    id="bastidores"
-    className="fixed top-notice left-0 z-10 flex h-stage w-full flex-col overflow-y-auto overscroll-contain bg-night pl-edge-left text-paper transition-transform duration-camera ease-camera [view-transition-name:backstage] md:w-[calc(22.5rem+var(--spacing-edge-left))] starting:-translate-x-full"
-    aria-labelledby="titulo-bastidores"
+    id="area-dev"
+    className="fixed top-notice left-0 z-10 flex h-stage w-full flex-col overflow-y-auto overscroll-contain bg-night pl-edge-left text-paper transition-transform duration-camera ease-camera [view-transition-name:dev-area] md:w-[calc(22.5rem+var(--spacing-edge-left))] starting:-translate-x-full"
+    aria-labelledby="titulo-area-dev"
   >
     <AudienceView rows={rows} selectedIds={selectedIds} isPlaying={isPlaying} />
     <div className="flex grow flex-col gap-5 p-5">
       <div>
-        <ScreenTitle ref={focusTitle} id="titulo-bastidores">
-          Bastidores
+        <ScreenTitle ref={focusTitle} id="titulo-area-dev">
+          Área dev
         </ScreenTitle>
         <p className="mt-2">{introductions[mode]}</p>
       </div>

@@ -6,8 +6,8 @@ import { useTicketFile } from './controllers/useTicketFile'
 import { concert } from './models/concert'
 import { gatewayMode } from './models/gateway'
 import { MAX_REQUESTS_PER_MINUTE } from './models/requestLimit'
-import { Backstage } from './views/backstage/Backstage'
-import { BackstageToggle } from './views/backstage/BackstageToggle'
+import { DevArea } from './views/devArea/DevArea'
+import { DevAreaToggle } from './views/devArea/DevAreaToggle'
 import { CustomerPanel } from './views/customer/CustomerPanel'
 import { PixPanel } from './views/pix/PixPanel'
 import { ApprovedScreen } from './views/result/ApprovedScreen'
@@ -27,7 +27,7 @@ export const App = () => {
   const ticketFile = useTicketFile()
   const shop = useShop()
 
-  const { backstage, visitor, invite, inviter, selection, lastChosenSeat, seatView, checkout } = shop
+  const { devArea, visitor, invite, inviter, selection, lastChosenSeat, seatView, checkout } = shop
   const { state, screen, deadline, cooldownSeconds, goTo } = checkout
   const { titleRef, rows, customer, payment, clipboard, isWaiting, leaveResult } = shop
   const { selectedSeats, seatNames, total } = selection
@@ -168,28 +168,28 @@ export const App = () => {
           Ingressos
           {visitor.firstName && <span className="max-md:sr-only"> de {visitor.firstName}</span>}
         </BarButton>
-        <BackstageToggle
-          toggleRef={backstage.toggleRef}
-          isOpen={backstage.isOpen}
-          failure={backstage.failure}
-          onToggle={backstage.toggle}
+        <DevAreaToggle
+          toggleRef={devArea.toggleRef}
+          isOpen={devArea.isOpen}
+          failure={devArea.failure}
+          onToggle={devArea.toggle}
         />
       </EnvironmentNotice>
-      {backstage.isOpen && (
-        <Backstage
-          panelRef={backstage.panelRef}
+      {devArea.isOpen && (
+        <DevArea
+          panelRef={devArea.panelRef}
           mode={gatewayMode}
           rows={rows}
           selectedIds={shop.selectedIds}
           isPlaying={isWaiting}
-          failure={backstage.failure}
-          onChoose={backstage.chooseFailure}
-          calls={backstage.calls}
+          failure={devArea.failure}
+          onChoose={devArea.chooseFailure}
+          calls={devArea.calls}
           maxRequests={MAX_REQUESTS_PER_MINUTE}
-          onClose={backstage.close}
+          onClose={devArea.close}
         />
       )}
-      <div className="group/shop max-md:data-open:invisible" data-open={backstage.isOpen || undefined}>
+      <div className="group/shop max-md:data-open:invisible" data-open={devArea.isOpen || undefined}>
         {renderScreen()}
       </div>
     </>
