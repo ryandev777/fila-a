@@ -428,4 +428,4 @@ Não há agregados nem repositórios. Com um fluxo só e sem banco de dados, ele
 
 ### Como revisei o código
 
-> **A preencher antes da entrega:** quais partes do código li, o que testei à mão, em quais aparelhos, e o que mudou por causa disso.
+Testei a compra à mão e notei que o QR Code não aparecia no ingresso. Também li o Pix com o meu celular e vi que o celular só copiava o texto do código simulado. O QR Code entrou no ingresso, e o README passou a explicar que nenhum banco aceita esse código. No VS Code, encontrei um erro de tipos em `node:fs/promises`, corrigido com a separação do `tsconfig`.
