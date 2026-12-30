@@ -2,7 +2,7 @@
 
 [![Testes](https://github.com/ryandev777/fila-a/actions/workflows/testes.yml/badge.svg)](https://github.com/ryandev777/fila-a/actions/workflows/testes.yml)
 
-Loja de ingressos para um show fictício, com mapa de lugares e pagamento por Pix em ambiente de testes. Antes de pagar, a pessoa vê o palco em 3D e ouve o quarteto do ponto de vista de cada poltrona.
+Loja de ingressos para um show fictício, com mapa de lugares e pagamento por Pix em ambiente de testes. Antes de pagar, o cliente vê o palco em 3D e ouve o quarteto do ponto de vista de cada poltrona.
 
 Projeto do desafio técnico Desenvolvedor Front-end Júnior da Juntos se Faz.
 
@@ -84,7 +84,7 @@ npx wrangler pages deploy dist --project-name fila-a --branch main
 
 Quem já visitou a loja vê o aviso **Atualizar** na visita seguinte ao envio.
 
-Os arquivos de `assets/` mudam de nome quando mudam de conteúdo, então o navegador os guarda por um ano. O resto é conferido a cada visita. Endereço errado responde 404, com a página `404.html`.
+Os arquivos de `assets/` mudam de nome quando mudam de conteúdo, então o navegador os guarda por um ano. Os outros arquivos são conferidos a cada visita. Um endereço que não existe responde 404, com a página `404.html`.
 
 ## Roteiro rápido de avaliação
 
@@ -93,7 +93,7 @@ Os arquivos de `assets/` mudam de nome quando mudam de conteúdo, então o naveg
 2. Em **Quantos lugares juntos?**, escolha 3 e baixe o valor: o mapa acende o melhor grupo que cabe nele. Também dá para escolher poltrona por poltrona, até 5.
 3. Continue. Os dados vêm preenchidos; apague algum para ver a validação.
 4. Abra **Bastidores**, no topo, e escolha uma falha, como "Fora do ar". Gere o Pix: a loja explica o problema e guarda o pedido. A falha acontece uma vez só, então a próxima tentativa funciona.
-5. Na tela do Pix, use **Simular retorno da gateway** para aprovar, recusar ou expirar. Cancelar é uma ação de quem compra.
+5. Na tela do Pix, use **Simular retorno da gateway** para aprovar, recusar ou expirar. Cancelar é uma ação do cliente.
 6. Com o Pix aprovado, baixe o ingresso em PDF. Em **Ingressos**, veja o histórico e troque de pessoa.
 7. Embaixo do ingresso, use **Chamar alguém** e abra o link em outra aba, ou veja [um convite pronto](https://fila-a.pages.dev/?lugar=C5&com=C4).
 
@@ -119,7 +119,7 @@ Não há biblioteca de componentes, de animação, de áudio nem de PDF. As anim
 
 ## Arquitetura
 
-O projeto segue o MVC, adaptado ao React:
+Escolhi a arquitetura MVC, adaptada ao React:
 
 | Camada     | Pasta             | Responsabilidade                                                                                                                                 |
 | ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -147,7 +147,7 @@ public/_headers   cabeçalhos de segurança e de cache do deploy
 
 ## Integração com a gateway
 
-A gateway escolhida é a [Juntos se Faz](https://www.juntosefaz.com.br/gateway/docs), no ambiente de testes. A loja usa duas operações da API:
+Escolhi a gateway da [Juntos se Faz](https://www.juntosefaz.com.br/gateway/docs), no ambiente de testes. A loja usa duas operações da API:
 
 - `POST /payments`, para criar o Pix.
 - `POST /payments/:id/approve`, `/decline`, `/cancel` e `/expire`, para simular o retorno.
@@ -176,13 +176,13 @@ navegador
   > https://www.juntosefaz.com.br/gateway/api/v1/payments
 ```
 
-O proxy é configuração da ferramenta de desenvolvimento, não um back-end: fica no `vite.config.ts`, só funciona na máquina de quem desenvolve e não faz parte de `dist`. Ele encaminha apenas `POST` para as rotas acima, vindos da própria loja e com até 4 KB, e recusa o resto.
+O proxy é uma configuração do Vite, não um back-end: fica no `vite.config.ts`, só funciona na máquina de quem desenvolve e não faz parte de `dist`. Ele encaminha apenas `POST` para as rotas acima, vindos da própria loja e com até 4 KB, e recusa o resto.
 
 A versão publicada é estática e não tem onde guardar o token. Por isso, ela usa o modo `mock`, identificado na tela, como o desafio orienta para operações que exigem servidor.
 
 ### Conferência na gateway real
 
-Em 29/12/2026, com um token de teste e dados inventados, a criação respondeu 201 (`status: pending`, `environment: staging`, `simulated: true`). As ações de aprovar, recusar, cancelar e expirar responderam 200 com o status esperado. As requisições saíram do navegador sem o cabeçalho `Authorization`, e o proxy recusou `/gateway-api/balance` com 404. [O vídeo](docs/compra-na-gateway.mp4) mostra uma compra feita assim, com as chamadas no painel Bastidores.
+Em 29/12/2026, com um token de teste e dados inventados, a criação respondeu 201 (`status: pending`, `environment: staging`, `simulated: true`). As ações de aprovar, recusar, cancelar e expirar responderam 200 com o status esperado. As requisições saíram do navegador sem o cabeçalho `Authorization`, e o proxy recusou `/gateway-api/balance` com 404. [O vídeo](docs/compra-na-gateway.mp4) mostra uma compra feita nesse ambiente, com as chamadas no painel Bastidores.
 
 Os testes automatizados não dependem da gateway real.
 
@@ -194,7 +194,7 @@ lugares > dados > revisão > Pix aguardando > resultado
 
 O checkout é um reducer com união discriminada (`src/models/checkout.ts`). Uma transição inválida é ignorada.
 
-| Estado                 | Quando                                          | O que a pessoa pode fazer                                   |
+| Estado                 | Quando                                          | O que o cliente pode fazer                                  |
 | ---------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
 | Editando               | Escolha dos lugares, dados e revisão            | Avançar, voltar e corrigir, sem perder o que preencheu      |
 | Criando                | Pedido enviado à gateway                        | Esperar; as outras ações ficam travadas                     |
@@ -212,9 +212,9 @@ A gateway de testes não guarda os pagamentos, e a consulta por id não reflete 
 ### Controle das requisições
 
 - **Uma operação por vez.** A trava é síncrona, então clique duplo, Enter repetido ou cancelar durante a aprovação não geram outra chamada.
-- **Clique duplo não pula etapa.** O botão da tela nova nasce no lugar do anterior. Ele só aceita clique quando a animação de entrada termina, para dois toques em "Revisar pedido" não gerarem o Pix sem a pessoa conferir.
-- **Só por ação da pessoa.** Nenhum pagamento parte de um efeito do React.
-- **Sem repetição automática.** Depois de uma falha, quem decide é a pessoa.
+- **Clique duplo não pula etapa.** O botão da tela nova aparece no lugar do anterior e só aceita clique quando a animação de entrada termina. Assim, dois toques em "Revisar pedido" não geram o Pix antes de o cliente conferir o pedido.
+- **Só por ação do cliente.** Nenhum pagamento parte de um efeito do React.
+- **Sem repetição automática.** Depois de uma falha, o cliente decide se tenta de novo.
 - **Limite de 15 segundos** por chamada, com `AbortController`. Respostas de uma operação anterior são ignoradas.
 - **Uma referência nova por tentativa**, conferida na resposta.
 - **Até 20 chamadas por minuto**, abaixo das 120 que a gateway aceita.
@@ -240,11 +240,11 @@ Se a falha acontece com o Pix já aberto, ele continua aberto na tela. Os **Bast
 
 ## Segurança
 
-- **Token fora do navegador:** nenhum arquivo de `src` usa o token, e o Git ignora os arquivos `.env` reais. O build foi conferido e não contém o valor.
-- **Validação nas duas pontas:** o Zod confere o que a pessoa digita e o que a gateway responde, incluindo `reference`, `amount`, `id`, `environment` e `simulated`.
+- **Token fora do navegador:** nenhum arquivo de `src` usa o token, e o Git ignora os arquivos `.env` reais. Uma busca nos arquivos do build confirmou que o valor não está lá.
+- **Validação nas duas pontas:** o Zod confere o que o cliente digita e o que a gateway responde, incluindo `reference`, `amount`, `id`, `environment` e `simulated`.
 - **Tamanho limitado:** nome até 80 caracteres, e-mail até 254 e celular até 20.
 - **Preço calculado no model:** o total vem do catálogo, em centavos inteiros, e nunca de um valor lido da tela.
-- **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nenhum dado da pessoa ou da compra é gravado no navegador, e o lint proíbe `localStorage`, `sessionStorage` e `console`. O service worker guarda só os arquivos da loja.
+- **Só o necessário:** a loja não pede CPF nem cartão. O celular não é enviado à gateway. Nenhum dado do cliente ou da compra é gravado no navegador, e o lint proíbe `localStorage`, `sessionStorage` e `console`. O service worker guarda só os arquivos da loja.
 - **Dados fora do endereço:** se um toque escapa do React durante a troca de tela, o navegador tentaria enviar o formulário sozinho, com nome e e-mail no endereço. O `method="dialog"` anula esse envio, e a CSP também o proíbe.
 - **Convite sem dados pessoais:** o link leva só números de poltronas. Ao abrir, a loja confere se elas existem, se o lugar está livre e se é vizinho; se não, ignora o link.
 - **Sem código externo:** o lint proíbe `eval` e `dangerouslySetInnerHTML`, e a página não carrega scripts nem fontes de terceiros.
@@ -256,10 +256,10 @@ A validação no navegador melhora a experiência, mas não protege uma venda re
 
 - Um servidor guardaria o token, calcularia o valor e criaria o pagamento.
 - O resultado viria da gateway para o servidor, por webhook, e não de botões na tela.
-- A reserva dos lugares ficaria no banco de dados, com prazo, para duas pessoas não comprarem a mesma poltrona.
+- A reserva dos lugares ficaria no banco de dados, com prazo, para dois clientes não comprarem a mesma poltrona.
 - As validações e os limites seriam repetidos no servidor.
-- Um serviço de monitoramento avisaria quando a loja quebrasse para alguém, sem receber dados pessoais. Hoje a pessoa vê uma tela de erro, mas ninguém fica sabendo.
-- As pessoas entrariam com uma conta de verdade, e o ingresso teria um código verificável na porta.
+- Um serviço de monitoramento me avisaria quando a loja quebrasse para um cliente, sem receber dados pessoais. Hoje o cliente vê uma tela de erro, mas eu não recebo nenhum aviso.
+- Os clientes entrariam com uma conta de verdade, e o ingresso teria um código verificável na porta.
 
 ## Interface e acessibilidade
 
@@ -292,7 +292,7 @@ Cada uma das 42 poltronas tem a sua vista. No celular, o botão **Ver do seu lug
 
 **Desempenho.**
 
-- O 3D fica em um arquivo separado, de 247 kB em gzip, fora do carregamento inicial. No celular, só baixa quando a pessoa abre a vista.
+- O 3D fica em um arquivo separado, de 247 kB em gzip, fora do carregamento inicial. No celular, só baixa quando o cliente abre a vista.
 - Um quadro só é desenhado quando algo muda. Com a cena parada ou a aba oculta, nada roda.
 - A densidade de pixels vai até 2, mesmo em telas com mais.
 - As 42 poltronas são três desenhos repetidos pela placa de vídeo, e não 42 objetos.
@@ -313,12 +313,12 @@ A loja é um PWA: pode ser instalada, abre em tela própria e funciona sem inter
 
 **Versão nova.** O maior risco de um PWA é deixar uma versão antiga presa no aparelho. Por isso:
 
-- a loja procura versão nova ao abrir e sempre que a pessoa volta para a aba;
+- a loja procura versão nova ao abrir e sempre que o cliente volta para a aba;
 - quando ela termina de baixar, o topo mostra **Atualizar**, só na tela do mapa e nunca durante uma compra;
 - nada muda sem o clique. Quem dispensa o aviso recebe a versão nova ao fechar e abrir a loja;
-- só recarrega a aba em que a pessoa clicou. Um Pix aberto em outra aba continua lá.
+- só recarrega a aba em que o cliente clicou. Um Pix aberto em outra aba continua lá.
 
-O registro está em `src/models/appUpdate.ts`, com a API do navegador. O `vite-plugin-pwa` oferece um pronto, mas ele recarrega todas as abas que mostraram o aviso, o que poderia derrubar um Pix aberto. Se um dia for preciso retirar o service worker, basta publicar uma versão com `selfDestroying: true` no `vite.config.ts`.
+O registro está em `src/models/appUpdate.ts`, com a API do navegador. O `vite-plugin-pwa` oferece um registro pronto, mas esse registro recarrega todas as abas que mostraram o aviso, o que poderia derrubar um Pix aberto. Se um dia for preciso retirar o service worker, basta publicar uma versão com `selfDestroying: true` no `vite.config.ts`.
 
 ## Testes
 
@@ -354,7 +354,7 @@ npx playwright install firefox webkit
 npm run test:e2e:outros
 ```
 
-O `playwright install` baixa os navegadores e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token. Rodam dois por vez, porque o 3D é desenhado pelo processador, e a bateria leva de 2 a 5 minutos.
+O `playwright install` baixa os navegadores e só é necessário uma vez. Os testes sobem os próprios servidores e interceptam a rede, então não precisam de token. Rodam dois por vez, porque o 3D é desenhado pelo processador, e todos os testes juntos levam de 2 a 5 minutos.
 
 O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar lint, tipos, testes, build e o fluxo no navegador a cada envio para a `main` e a cada pull request.
 
@@ -371,7 +371,7 @@ O GitHub Actions está configurado em `.github/workflows/testes.yml` para rodar 
 - **O navegador decide quando oferecer a instalação.** Não dá para provocar o convite, e o Safari não tem esse recurso.
 - **O `npm run preview` também instala o service worker** em `localhost:4173`. Outro projeto na mesma porta pode mostrar a Fila A até os dados do site serem limpos no navegador.
 - **O 3D depende do aparelho.** Os testes usam WebGL por software. Falta medir a fluidez em celulares reais.
-- **Faltam aparelhos reais.** Os testes passam no Chromium e no WebKit, o motor do Safari. No Firefox, passa tudo o que não depende de 3D nem de som, que a máquina usada não oferece a ele. Falta conferir em iPhone e Android de verdade e com leitores de tela.
+- **Faltam aparelhos reais.** Os testes passam no Chromium e no WebKit, o motor do Safari. No Firefox, passa tudo o que não depende de 3D nem de som, porque a máquina em que os testes rodaram não oferece esses recursos a esse navegador. Falta conferir em iPhone e Android de verdade e com leitores de tela.
 
 ## Itens que não se aplicam
 
@@ -385,32 +385,35 @@ O desafio pede a solução sem back-end, então estes itens da lista de entrega 
 
 ## Uso de inteligência artificial
 
-**Ferramenta:** Claude Code, da Anthropic, com instruções extras para código enxuto, direção visual e testes escritos antes do código.
+**Ferramenta:** usei o Claude Code, da Anthropic, com instruções extras para código enxuto, direção visual e testes escritos antes do código.
 
-| Etapa              | O que a IA fez                                                                                                                                           | O que foi decisão do autor                                                                                                                                                                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                                                                                | Requisitos, arquitetura MVC e regras do projeto. Rejeitou a primeira ideia, uma loja de pôsteres, e escolheu a de ingressos                                                                                                                                  |
-| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px                                                           | Tailwind, QR Code no Pix e no ingresso, máscara e limite nos campos, pessoas de exemplo com histórico, ingresso em PDF com endereço e mais animações. Escolheu o som por poltrona, a busca de lugares juntos, o Voltar e o convite entre as ideias propostas |
-| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                                                                                | Regras de segurança e de controle das requisições                                                                                                                                                                                                            |
-| Testes             | Escreveu os testes, rodou a bateria e conferiu a gateway real com o token configurado pelo autor. Também gravou o vídeo, com um roteiro automático       | Quais cenários deviam ser cobertos                                                                                                                                                                                                                           |
-| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                                                                                      | Fez todos os commits e escolheu a Cloudflare para a publicação                                                                                                                                                                                               |
-| 3D, PWA e celular  | Trabalhou sozinha em uma cópia separada: escreveu o código, os testes e os textos desta parte. Depois, em outra sessão, revisou tudo e repetiu os testes | Pediu o palco em 3D visto da poltrona, o PWA e as melhorias no celular, liberou bibliotecas para isso e definiu a ordem, as regras e o que não podia piorar                                                                                                  |
+| Etapa              | O que a IA fez                                                                                                                                                                 | O que eu decidi                                                                                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Planejamento       | Leu o desafio e a documentação da gateway e propôs ideias, telas e etapas                                                                                                      | Defini os requisitos, a arquitetura MVC e as regras do projeto. Rejeitei a primeira ideia, uma loja de pôsteres, e escolhi a de ingressos                                                                                                                                              |
+| Interface          | Escreveu os componentes, os estilos e as ilustrações, e revisou capturas em 320, 768 e 1280 px                                                                                 | Pedi o Tailwind, o QR Code no Pix e no ingresso, a máscara e o limite nos campos, as pessoas de exemplo com histórico, o ingresso em PDF com endereço e mais animações. Entre as ideias propostas pela IA, escolhi o som por poltrona, a busca de lugares juntos, o Voltar e o convite |
+| Regras e gateway   | Escreveu os models, os controllers, o cliente HTTP, o simulador e o proxy                                                                                                      | Defini as regras de segurança e de controle das requisições                                                                                                                                                                                                                            |
+| Testes             | Escreveu e rodou os testes e conferiu a gateway real com o token que eu configurei. Também gravou o vídeo, com um roteiro automático                                           | Defini quais cenários os testes deviam cobrir                                                                                                                                                                                                                                          |
+| Documentação e Git | Escreveu este README e sugeriu a divisão e as mensagens dos commits                                                                                                            | Fiz todos os commits e escolhi a Cloudflare para a publicação                                                                                                                                                                                                                          |
+| 3D, PWA e celular  | Definiu a ordem do trabalho e, sozinha, em uma cópia separada, escreveu o código, os testes e os textos desta parte. Depois, em outra sessão, revisou tudo e repetiu os testes | Pedi o palco em 3D visto da poltrona, o PWA e as melhorias no celular, liberei o uso de bibliotecas e escolhi rodar esta parte na nuvem                                                                                                                                                |
 
-**Finalidade:** acelerar a implementação e ampliar a cobertura de testes e de casos de falha.
+**Finalidade:** usei a IA para acelerar a implementação e ampliar a cobertura de testes e de casos de falha.
 
-**Validação feita com a ferramenta:** testes automatizados, tipos, lint, axe, leitura dos QR Codes gerados, medição do limite do proxy e busca pelo token no build. Um exemplo do que isso encontrou: na conferência com a gateway real, um clique em "Aprovar" não foi enviado. A investigação mostrou que cliques feitos logo após a abertura do Pix se perdiam; o problema ganhou um teste e foi corrigido. Outro: ao rodar os testes no WebKit, apareceu que dois toques rápidos em "Revisar pedido" geravam o Pix sem a pessoa conferir. O defeito vinha da primeira versão e também ganhou teste e correção.
+**Validação feita pela IA:** testes automatizados, tipos, lint, axe, leitura dos QR Codes gerados, medição do limite do proxy e busca pelo token no build. Dois exemplos de defeitos que essa validação encontrou, cada um com teste e correção:
+
+- na conferência com a gateway real, um clique em "Aprovar" não foi enviado, porque cliques feitos logo após a abertura do Pix se perdiam;
+- nos testes no WebKit, dois toques rápidos em "Revisar pedido" geravam o Pix antes de o cliente conferir o pedido. Esse defeito existia desde a primeira versão.
 
 ### Método de trabalho
 
-**Desenvolvimento assistido por IA.** O autor definiu os requisitos, a arquitetura e as regras, escolheu entre as propostas e pediu mudanças pelo caminho. A IA escreveu o código em partes pequenas e indicou os arquivos e a mensagem de cada commit. Os commits são todos do autor, e cada publicação esperou a autorização dele.
+**Desenvolvimento assistido por IA.** Defini os requisitos, a arquitetura e as regras, escolhi entre as propostas e pedi mudanças ao longo do projeto. A IA escreveu o código em partes pequenas e indicou os arquivos e a mensagem de cada commit. Fiz todos os commits e autorizei cada publicação.
 
-**MCP (Model Context Protocol).** É o padrão que liga a IA a ferramentas externas. Neste projeto, serviu para:
+**MCP (Model Context Protocol).** É o padrão que liga a IA a ferramentas externas. Neste projeto, a IA usou MCP para:
 
 - abrir o navegador e ler o desafio e as documentações da gateway e da Cloudflare;
 - desenhar na conversa o esboço das telas, antes de existir código;
 - iniciar e acompanhar a sessão na nuvem que fez o 3D, o PWA e as melhorias no celular.
 
-A loja não depende de nenhum MCP, e o token da gateway não passou por eles. Os testes no navegador usam o Playwright, sem MCP.
+A loja não depende de nenhum MCP, e o token da gateway não passou por nenhum deles. Os testes no navegador usam o Playwright, sem MCP.
 
 **TDD.** A regra foi escrever o teste antes do código e vê-lo falhar pelo motivo certo. Ela valeu para preços, limites, validação, estados do checkout, gateway e correção de defeitos. Um exemplo é o teste "com os Bastidores abertos, o Esc fecha só a vista", em `e2e/vista.spec.ts`: ele reproduziu o defeito antes da correção. Aparência e animações não seguiram TDD e foram conferidas em capturas de tela.
 
@@ -423,6 +426,6 @@ A loja não depende de nenhum MCP, e o token da gateway não passou por eles. Os
 
 Não há agregados nem repositórios. Com um fluxo só e sem banco de dados, eles seriam código sem uso.
 
-### Como o código foi revisado pelo autor
+### Como revisei o código
 
-> **A preencher pelo autor antes da entrega:** quais partes do código leu, o que testou à mão, em quais aparelhos, e o que mudou por causa disso.
+> **A preencher antes da entrega:** quais partes do código li, o que testei à mão, em quais aparelhos, e o que mudou por causa disso.
